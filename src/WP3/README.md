@@ -1,17 +1,18 @@
 # WP3 · Visualizzazione del gaze
 
 La pipeline produce una traiettoria di gaze e uno scanpath delle fissazioni
-ancorati alla scena 3D di `truck`. La sessione usata è `user102`, con
-4.642 campioni di gaze per occhio. Per eseguire il lavoro al lab, segui la
-[procedura operativa](LAB.md).
+ancorati alla scena 3D di `truck`. Usa gsplat per renderizzare lo sfondo e
+stimare la profondità. Gli input sono il modello `point_cloud.ply` e il
+CSV di `user102`, con 4.642 campioni di gaze per occhio. Per eseguire il
+lavoro al lab, segui la [procedura operativa](LAB.md).
 
 ## Struttura
 
 | Percorso | Funzione |
 | --- | --- |
 | [gaze_views/render_gaze_views.py](gaze_views/render_gaze_views.py) | Genera i video, il JSON di visibilità e la tabella delle fissazioni. |
-| [gaze_views/gaze_scene.py](gaze_views/gaze_scene.py) | Carica il modello 3DGS, ricostruisce le camere del replay e stima la profondità con gsplat. |
-| [gaze_views/prepare_gaze_rays.py](gaze_views/prepare_gaze_rays.py) | Legge pose, quaternioni e timestamp EyeNavGS. Il renderer lo usa direttamente. |
+| [gaze_views/gaze_scene.py](gaze_views/gaze_scene.py) | Costruisce le camere dalle pose e dai FOV del CSV e renderizza la scena 3DGS con gsplat. |
+| [gaze_views/prepare_gaze_rays.py](gaze_views/prepare_gaze_rays.py) | Legge il formato CSV EyeNavGS e ricostruisce i raggi di sguardo. |
 | [gaze_views/requirements-gaze-views.txt](gaze_views/requirements-gaze-views.txt) | Versioni delle librerie Python della pipeline. |
 
 Quando si implementerà la AOI attention map, il suo codice potrà stare in
@@ -26,7 +27,8 @@ Quando si implementerà la AOI attention map, il suo codice potrà stare in
    [I‑VT di pymovements](https://pymovements.readthedocs.io/en/v0.26.2/reference/api/pymovements.events.detection.ivt.html)
    sulle velocità angolari dei raggi nello spazio della scena. Le impostazioni
    iniziali sono 20 gradi/s e 100 ms. Le durate vengono dai timestamp del CSV.
-3. Riproietta i punti 3D nella camera di ogni fotogramma. Il punto può
+3. Riproietta i punti 3D con le stesse matrici usate da gsplat per il
+   fotogramma corrente. Il punto può
    sparire se esce dall'inquadratura o viene occluso e riapparire quando
    torna visibile. La traiettoria conserva l'ultimo secondo per impostazione
    iniziale. Lo scanpath mantiene le fissazioni già concluse.
@@ -49,11 +51,12 @@ sono riferiti al frame di output con origine in alto a sinistra. Gli stati
 `out_of_frame`, `behind_camera`, `occluded`, `no_scene_depth`,
 `no_anchor` e `no_gaze` indicano perché un punto non è visibile.
 
-Esegui il detector sui fotogrammi senza overlay. Unisci i record con
-`source_video_frame_index` quando usi il replay EyeNavGS come input,
-oppure con `frame_index` per frame già allineati all'export. Gli indici
-partono da zero. Se il detector ridimensiona l'immagine, riporta box e
-maschere alle coordinate dell'output prima del confronto.
+Quando aggiungi il detector, eseguilo sul fotogramma RGB renderizzato da
+gsplat prima di disegnare gli overlay e usa `frame_index` per unire le
+rilevazioni al JSON. L'indice parte da zero. Se il detector ridimensiona
+l'immagine, riporta box e maschere alle coordinate dell'output prima
+del confronto. Il JSON riporta `metadata.schema_version: 2` e
+`metadata.renderer: "gsplat"`.
 
 `current_gaze.fixation_id` collega il campione alla fissazione attiva.
 `raw_trail` e `fixation_scanpath` descrivono i punti storici della

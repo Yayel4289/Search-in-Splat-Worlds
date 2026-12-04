@@ -18,8 +18,8 @@ def world_to_camera(rotation, center):
     return view
 
 
-def replay_camera(row, width, height, replay_width, replay_height, following=None):
-    """Reconstruct the stereo desktop camera used by the local EyeNavGS fork."""
+def trace_camera(row, width, height):
+    """Build the gsplat pinhole camera from the recorded pose and OpenXR frustum."""
     quat = np.array(vector(row, "Quaternion", "XYZW"))
     norm = np.linalg.norm(quat)
     if not np.isfinite(norm) or norm == 0:
@@ -29,16 +29,14 @@ def replay_camera(row, width, height, replay_width, replay_height, following=Non
     center = TRACE_TO_MODEL @ vector(row, "Position", "XYZ")
     rotation = OPENGL_TO_OPENCV @ rotation.T @ TRACE_TO_MODEL.T
     left, right, down, up = vector(row, "FOV", "1234")
-    # Camera::interpolate at t=0 keeps the first pose and principal point,
-    # but the fork's fovy blend selects the following camera.
-    focal_row = following if following is not None else row
-    fovy = float(focal_row["FOV4"]) - float(focal_row["FOV3"])
-    vertical_scale = 1 / math.tan(fovy / 2)
-    fx = width * vertical_scale / (2 * replay_width / replay_height)
-    fy = height * vertical_scale / 2
-    tan_left, tan_right, tan_down, tan_up = np.tan(np.abs([left, right, down, up]))
-    cx = width * tan_left / (tan_left + tan_right)
-    cy = height * tan_up / (tan_down + tan_up)
+    if not (-math.pi / 2 < left < right < math.pi / 2 and
+            -math.pi / 2 < down < up < math.pi / 2):
+        raise ValueError("Estremi del campo visivo non validi.")
+    tan_left, tan_right, tan_down, tan_up = np.tan([left, right, down, up])
+    fx = width / (tan_right - tan_left)
+    fy = height / (tan_up - tan_down)
+    cx = -fx * tan_left
+    cy = fy * tan_up
     intrinsics = np.array([[fx, 0, cx], [0, fy, cy], [0, 0, 1]], dtype=np.float32)
     return world_to_camera(rotation, center), intrinsics
 

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from gaze_scene import GaussianScene, TRACE_TO_MODEL, replay_camera
+from gaze_scene import GaussianScene, TRACE_TO_MODEL, trace_camera
 from prepare_gaze_rays import prepare_rays
 
 
@@ -18,10 +18,8 @@ def load_eye(trace, eye, limit):
     with trace.open(newline="", encoding="utf-8-sig") as file:
         reader = csv.DictReader(file)
         time_column = "elapsed_ms" if "elapsed_ms" in reader.fieldnames else "Timestamp"
-        all_rows = list(reader)
-    selected = [(row, all_rows[i + 1] if i + 1 < len(all_rows) else row)
-                for i, row in enumerate(all_rows) if int(row["ViewIndex"]) == eye]
-    samples, _, rays = prepare_rays(trace, "gaze")
+        selected = [row for row in reader if int(row["ViewIndex"]) == eye]
+    _, _, rays = prepare_rays(trace, "gaze")
     count = len(selected) if limit is None else min(limit, len(selected))
     if not count:
         raise ValueError("Il CSV non contiene campioni per l’occhio selezionato.")
@@ -33,8 +31,9 @@ def load_eye(trace, eye, limit):
             directions[index] = TRACE_TO_MODEL @ ray[3:]
     if not np.isfinite(directions).any():
         raise ValueError("Nessun raggio di gaze valido per questa selezione.")
-    times = np.array([float(row[time_column]) for row, _ in selected[:count]])
-    return selected[:count], times, origins, directions, samples[eye]
+    rows = selected[:count]
+    times = np.array([float(row[time_column]) for row in rows])
+    return rows, times, origins, directions
 
 
 def fixation_events(directions, times, points, threshold, minimum_ms, max_gap_ms):
@@ -104,11 +103,11 @@ def xyz_or_none(vector):
 def write_visibility_header(file, args, image_size, output_size, fps,
                             times, origins, directions, points, events):
     metadata = {
-        "schema_version": 1,
+        "schema_version": 2,
         "trace": str(args.trace),
         "model": str(args.model),
         "eye": args.eye,
-        "source_video": str(args.video) if args.video else None,
+        "renderer": "gsplat",
         "render_size_px": image_size,
         "output_size_px": output_size,
         "output_fps": fps,
@@ -143,7 +142,7 @@ def write_visibility_header(file, args, image_size, output_size, fps,
     file.write('"frames":[\n')
 
 
-def frame_visibility(index, source_frame, time, fps, view, intrinsics,
+def frame_visibility(index, time, fps, view, intrinsics,
                      pixels, states, raw_start, completed, active_fixation):
     def projection(sample):
         if sample is None:
@@ -156,7 +155,6 @@ def frame_visibility(index, source_frame, time, fps, view, intrinsics,
 
     return {
         "frame_index": index,
-        "source_video_frame_index": source_frame,
         "output_time_ms": 1000 * index / fps,
         "timestamp_ms": float(time),
         "world_to_camera": view.tolist(),
@@ -217,39 +215,18 @@ def draw_text(cv, frame, text, position, scale):
 def render_views(args):
     import cv2 as cv
 
-    rows, times, origins, directions, sample_count = load_eye(args.trace, args.eye, args.limit)
-    capture = None
+    rows, times, origins, directions = load_eye(args.trace, args.eye, args.limit)
     writers = []
     try:
         width, height, fps = args.width, args.height, args.fps
-        video_frames = range(sample_count)
-        if args.video:
-            capture = cv.VideoCapture(str(args.video))
-            if not capture.isOpened():
-                raise ValueError(f"Impossibile aprire il video {args.video}")
-            width = int(capture.get(cv.CAP_PROP_FRAME_WIDTH))
-            height = int(capture.get(cv.CAP_PROP_FRAME_HEIGHT))
-            fps = capture.get(cv.CAP_PROP_FPS)
-            frame_count = int(capture.get(cv.CAP_PROP_FRAME_COUNT))
-            skipped = set(args.skip_video_frame)
-            if any(index >= frame_count for index in skipped) or frame_count - len(skipped) != sample_count:
-                raise ValueError(
-                    f"Il video ha {frame_count} frame per {sample_count} campioni. "
-                    "Indica gli indici verificati dei fotogrammi extra con --skip-video-frame."
-                )
-            video_frames = [i for i in range(frame_count) if i not in skipped]
-        if min(width, height, fps) <= 0 or not math.isfinite(fps):
-            raise ValueError("Dimensioni o frequenza video non valide.")
-
         # MP4V in OpenCV truncates odd dimensions. Crop output only after
-        # projecting in the input image's full coordinate system.
+        # projecting in the rendered image's full coordinate system.
         output_size = (width - width % 2, height - height % 2)
         if min(output_size) < 2:
             raise ValueError("La risoluzione di output deve essere almeno 2 × 2.")
-        views, intrinsics = (np.stack(group) for group in zip(*[
-            replay_camera(row, width, height, args.replay_width, args.replay_height, following)
-            for row, following in rows
-        ]))
+        views, intrinsics = (np.stack(group) for group in zip(*(
+            trace_camera(row, width, height) for row in rows
+        )))
         scene = GaussianScene(args.model, args.white_background)
         points = scene.anchors(origins, directions, intrinsics[:, 1, 1], args.alpha_min, args.batch_size)
         if not np.isfinite(points).any():
@@ -267,24 +244,15 @@ def render_views(args):
         active_fixations = [None] * len(times)
         for number, _, start, end, _, _ in events:
             active_fixations[start:end + 1] = [number] * (end - start + 1)
-        cursor = completed_count = 0
+        completed_count = 0
         with (args.output_dir / "gaze_visibility.json").open("w", encoding="utf-8") as file:
             write_visibility_header(file, args, (width, height), output_size, fps,
                                     times, origins, directions, points, events)
             for index, (view, camera, time) in enumerate(zip(views, intrinsics, times)):
-                image, alpha = scene.render(view[None], camera[None], width, height, rgb=capture is None)
+                image, alpha = scene.render(view[None], camera[None], width, height, rgb=True)
                 image, alpha = image[0].cpu().numpy(), alpha[0, :, :, 0].cpu().numpy()
-                source_frame = None
-                if capture is None:
-                    rgb = (image[:, :, :3].clip(0, 1) * 255).astype(np.uint8)
-                    frame = cv.cvtColor(rgb, cv.COLOR_RGB2BGR)
-                else:
-                    source_frame = video_frames[index]
-                    while cursor <= source_frame:
-                        ok, frame = capture.read()
-                        if not ok:
-                            raise RuntimeError(f"Lettura video interrotta al frame {cursor}.")
-                        cursor += 1
+                rgb = (image[:, :, :3].clip(0, 1) * 255).astype(np.uint8)
+                frame = cv.cvtColor(rgb, cv.COLOR_RGB2BGR)
                 raw, scan = frame.copy(), frame.copy()
                 pixels, states = project(points[:index + 1], view, camera, image[:, :, -1], alpha,
                                          output_size, args.alpha_min, args.occlusion_tolerance)
@@ -299,7 +267,7 @@ def render_views(args):
                     writer.write(result[:output_size[1], :output_size[0]])
                 if index:
                     file.write(",\n")
-                json.dump(frame_visibility(index, source_frame, time, fps, view, camera,
+                json.dump(frame_visibility(index, time, fps, view, camera,
                                            pixels, states, raw_start, completed, active_fixations[index]),
                           file, allow_nan=False, separators=(",", ":"))
                 if (index + 1) % 100 == 0:
@@ -316,8 +284,6 @@ def render_views(args):
     finally:
         for writer in writers:
             writer.release()
-        if capture is not None:
-            capture.release()
 
 
 def main():
@@ -326,13 +292,8 @@ def main():
     parser.add_argument("--model", required=True, type=Path, help="File point_cloud.ply del modello 3DGS")
     parser.add_argument("--eye", required=True, type=int, choices=(0, 1))
     parser.add_argument("--output-dir", required=True, type=Path, help="Nuova cartella di output")
-    parser.add_argument("--video", type=Path, help="MP4 pulito dello stesso occhio e sessione")
-    parser.add_argument("--skip-video-frame", action="append", type=int, default=[],
-                        help="Indice da zero di un frame extra verificato. Ripetibile.")
     parser.add_argument("--width", type=int, default=1200)
     parser.add_argument("--height", type=int, default=788)
-    parser.add_argument("--replay-width", type=int, default=1200)
-    parser.add_argument("--replay-height", type=int, default=789)
     parser.add_argument("--fps", type=float, default=30)
     parser.add_argument("--white-background", action="store_true")
     parser.add_argument("--limit", type=int, help="Elabora solo i primi N campioni")
@@ -345,7 +306,7 @@ def main():
     parser.add_argument("--circle-area-per-ms", type=float, default=2)
     parser.add_argument("--batch-size", type=int, default=8)
     args = parser.parse_args()
-    positive = (args.width, args.height, args.replay_width, args.replay_height, args.fps,
+    positive = (args.width, args.height, args.fps,
                 args.batch_size, args.trail_ms, args.max_gap_ms, args.velocity_threshold,
                 args.minimum_ms, args.circle_area_per_ms)
     if any(not math.isfinite(value) or value <= 0 for value in positive):
@@ -353,8 +314,6 @@ def main():
     if (not 0 < args.alpha_min <= 1 or not math.isfinite(args.occlusion_tolerance)
             or args.occlusion_tolerance < 0 or (args.limit is not None and args.limit < 1)):
         parser.error("Valori non validi per --alpha-min, --occlusion-tolerance o --limit.")
-    if args.skip_video_frame and (not args.video or min(args.skip_video_frame) < 0):
-        parser.error("--skip-video-frame richiede --video e indici non negativi.")
 
     destination = args.output_dir.resolve()
     config = vars(args).copy()
