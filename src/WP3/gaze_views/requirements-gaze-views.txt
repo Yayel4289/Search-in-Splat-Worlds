@@ -1,0 +1,6 @@
+# Install a CUDA build of PyTorch for the lab GPU before using this file.
+numpy==2.2.6
+opencv-python==4.11.0.86
+plyfile==1.1.2
+pymovements==0.26.2
+gsplat==1.5.3
