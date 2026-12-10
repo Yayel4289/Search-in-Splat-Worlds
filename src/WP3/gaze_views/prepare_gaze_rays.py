@@ -8,6 +8,10 @@ from collections import Counter
 from pathlib import Path
 
 
+# EyeNavGS model axes with the viewer's Y-Invert option active.
+TRACE_TO_MODEL_AXES = (1, -1, -1)
+
+
 def quaternion_matrix(x, y, z, w):
     """Convert a unit quaternion in OpenXR order to its rotation matrix."""
     return (
@@ -61,7 +65,7 @@ def prepare_rays(path, source):
                     valid = (
                         row["GazeValid"].strip().lower() in {"1", "true"}
                         if explicit_validity
-                        else any(abs(component) >= 1e-6 for component in quat[:3])
+                        else not (origin == (0, 0, 0) and quat == (0, 0, 0, 1))
                     )
                     if not valid:
                         continue

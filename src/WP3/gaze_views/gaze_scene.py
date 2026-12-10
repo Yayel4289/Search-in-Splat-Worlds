@@ -4,10 +4,13 @@ import math
 
 import numpy as np
 
-from prepare_gaze_rays import quaternion_matrix, vector
+if __package__:
+    from .prepare_gaze_rays import TRACE_TO_MODEL_AXES, quaternion_matrix, vector
+else:
+    from prepare_gaze_rays import TRACE_TO_MODEL_AXES, quaternion_matrix, vector
 
 
-TRACE_TO_MODEL = np.diag([1.0, -1.0, -1.0])
+TRACE_TO_MODEL = np.diag(TRACE_TO_MODEL_AXES)
 OPENGL_TO_OPENCV = TRACE_TO_MODEL
 
 

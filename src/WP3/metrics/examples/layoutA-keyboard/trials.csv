@@ -1,0 +1,4 @@
+trial_id,participant,scene,target_id,target_present,clutter,trace,start_ms,end_ms,response,response_ms,kind
+synthetic_hit,synthetic,layoutA_tp,keyboard,TP,low,layoutA_keyboard_synthetic.csv,0,1000,present,1000,demo
+synthetic_background,synthetic,layoutA_tp,keyboard,TP,low,layoutA_keyboard_synthetic.csv,1250,2250,absent,2250,demo
+synthetic_no_gaze,synthetic,layoutA_tp,keyboard,TP,low,layoutA_keyboard_synthetic.csv,2500,3500,timeout,,demo
