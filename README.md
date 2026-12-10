@@ -8,7 +8,7 @@
 ### Recovering the camera poses with COLMAP
 In many applications, such as visual tourism and gaming, we sometimes need to immerse ourselves in the real 3D word, where we can interact with our surroundings. However, recovering 3D points is not straightforward, as we often have only 2D images of a scene. This limitation thus raises an important challenge : how can we recover the 3D points of a scene from 2D images captured from multiple viewpoints?
 
-Among the multiple 3D reconstruction algorithms that have been developed, COLMAP is one of the most widely used. This section presents an overview of the theory behind this algorithm.
+Among the multiple 3D reconstruction algorithms that have been developed, [ColMap](https://colmap.org/) is one of the most widely used. This section presents an overview of the theory behind this algorithm.
 
 
 
