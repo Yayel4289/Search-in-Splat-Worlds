@@ -11,9 +11,19 @@ In many applications, such as visual tourism and gaming, we sometimes need to im
 Among the multiple 3D reconstruction algorithms that have been developed, [COLMAP](https://colmap.org/) is one of the most widely used. This section presents an overview of the theory behind this algorithm.
 
 #### The theory behind COLMAP
-COLMAP is an open source tool designed for advanced Structure from Motion (SfM) and Multi View Stereo (MVS) reconstruction tasks. In this section, we are only interested in the SfM pipeline, which consists of three main steps:
-- **Feature Extraction:** For each image, SfM extracts a set of unique points of interest which should be invariant under geometric transformation such as rotation and scaling. For this purpose, the SIFT descriptor is typically used but others descriptors can be considered.
-- **Feature Matching:** The extracted features in the previous stage are then match across images by using a similarity metric that compares their appearance to form a set composed of pair of images with corresponding features. 
+COLMAP is an open-source tool designed for advanced **Incremental Structure-from-Motion (SfM)** and **Multi-View Stereo (MVS)** reconstruction tasks. In this project, we are only interested in the SfM pipeline, which consists of two main steps: **Correspondance Search** and **Incremental Reconstruction**.
+
+##### Correspondance Search
+This first stage is divided in three main tasks:
+
+- **Feature Extraction:** For each image, SfM extracts a set of distinctive points of interest that should be invariant to geometric transformations such as rotation and scaling. For this purpose, the SIFT descriptor is typically used, although other descriptors can also be considered.
+  
+- **Feature Matching:** The extracted features in the previous stage are then matched across images using a similarity metric that compares their appearance. This process yields a set of image pairs containing corresponding features.
+
+- **Geometric verification:** This last task ensures that the corresponding features map the same point by estimating a valid transformation that maps features points between image pairs. Its output is a graph composed of images as nodes and verified image pairs as edges.
+
+##### Incremental Reconstruction
+The goal of this second stage is to incrementally reconstruct the scene (3D points and cameras pose).
 
 
 
