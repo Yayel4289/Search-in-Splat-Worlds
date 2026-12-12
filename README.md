@@ -60,3 +60,15 @@ The command line to run COLMAP in python is:
 ```bash
 python convert.py -s ..\..\VPSS\data\scenes\layoutA\TP --colmap_executable "..\..\colmap-x64-windows-cuda\bin\colmap.exe".
 ```
+
+### Training the original 3DGS implementation
+
+#### Theory behind the Gaussian Splatting
+
+##### Base theory
+
+##### Depth maps theory
+
+#### Training
+
+#### Results
