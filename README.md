@@ -29,25 +29,35 @@ information about the objects' shape as possible.
 Among the multiple 3D reconstruction algorithms that have been developed, [COLMAP](https://colmap.org/) is one of the most widely used. This section presents an overview of the theory behind this algorithm.
 
 #### Theory behind COLMAP
-COLMAP is an open-source tool designed for advanced **Incremental Structure-from-Motion (SfM)** and **Multi-View Stereo (MVS)** reconstruction tasks. In this project, we are only interested in the SfM pipeline, which consists of two main steps: **Correspondance Search** and **Incremental Reconstruction**.
+COLMAP is an open-source tool designed for advanced **Incremental Structure-from-Motion (SfM)** and **Multi-View Stereo (MVS)** reconstruction tasks. In this project, we are only interested in the SfM pipeline, which consists of two main steps: **Correspondence Search** and **Incremental Reconstruction**.
 
-##### Correspondance Search
+##### Correspondence Search
 This first stage is divided in three main tasks:
 
 - **Feature Extraction:** For each image, SfM detects a set of distinctive keypoints and describes each one with a descriptor that summarizes the local appearance around it. These features should be robust to change such as rotation and scaling. For this reason, SIFT is typically used, although other descriptors can be considered.
   
 - **Feature Matching:** The descriptors are then compared across images using a similarity measure. This process yields a set of candidate image pairs containing corresponding features.
 
-- **Geometric verification:** Since the previous matching relies only on appearance, some correspondances may be wrong, as two different places in the same scene may be similar. The goal of this step is therefore to filter them out by estimating, with RANSAC, a geometric model that is consistent with the positions of the matched points in the two images. In our scenes, the camera moves around the objects, so the relevant model is the epipolar geometry. A pair is kept only if enough correspondances are consistent with the estimated model (15 correspondances by default). The output of this stage is a scene graph composed of images as nodes and verified image pairs as edges.
+- **Geometric verification:** Since the previous matching relies only on appearance, some correspondences may be wrong, as two different places in the same scene may be similar. The goal of this step is therefore to filter them out by estimating, with RANSAC, a geometric model that is consistent with the positions of the matched points in the two images. In our scenes, the camera moves around the objects, so the relevant model is the epipolar geometry. A pair is kept only if enough correspondances are consistent with the estimated model (15 inlier correspondences by default). The output of this stage is a scene graph composed of images as nodes and verified image pairs as edges.
 
 ##### Incremental Reconstruction
-The goal of this second stage is to incrementally reconstruct the scene (3D points and camera poses).
+The goal of this second stage is to incrementally reconstruct the scene (3D points and camera poses). To this end, COLMAP performs the following tasks:
+
+- **Initialization:** The model is initialized with a suitable verified image pair, typically one with many correspondences. This step is critical, since the resulting 3D points heavily depends on it. The relative pose of the two cameras is already known from geometric verification, so the first 3D points are recovered by triangulation.
+
+- **Image registration:** A new image is then added to the model by estimating its camera pose from 2D-3D correspondences (a PnP problem solved with RANSAC). The next image is typically the one that sees the most reconstructed 3D points, as this makes the pose estimation more reliable.
+
+- **Triangulation:** Once a new image is registered, new 3D points are recovered from their 2D observations and added to the model.
+
+- **Bundle Adjustment:** Since errors accumulates as images are added, the camera poses and 3D points are jointly refined by minimizing the reprojection error, which is the distance between each observed 2D point and the projection of its 3D point.
+
+These steps are repeated until no more images can be registered.  
 
 We used [https://www.frametoolkit.com/](https://www.frametoolkit.com/) to extract frames from scenes videos
 
 ### COLMAP Execution
 
-We used the release 4.2 during our experiments. This release is available on the GitHub repository of COLMAP.
+To train COLMAP, we used the release 4.2 available on his [GitHub repository](https://github.com/colmap).
 
 These issues have been encountered:
  - The SiftExtraction.use_gpu was an unrecognised uption so we replaced it by the FeatureExtraction.use_gpu
