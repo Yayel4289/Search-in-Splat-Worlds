@@ -34,11 +34,11 @@ COLMAP is an open-source tool designed for advanced **Incremental Structure-from
 ##### Correspondance Search
 This first stage is divided in three main tasks:
 
-- **Feature Extraction:** For each image, SfM extracts a set of distinctive points of interest that should be invariant to geometric transformations such as rotation and scaling. For this purpose, the SIFT descriptor is typically used, although other descriptors can also be considered.
+- **Feature Extraction:** For each image, SfM detects a set of distinctive keypoints and describes each one with a descriptor that summarizes the local appearance around it. These features should be robust to change such as rotation and scaling. For this reason, SIFT is typically used, although other descriptors can be considered.
   
-- **Feature Matching:** The extracted features in the previous stage are then matched across images using a similarity metric that compares their appearance. This process yields a set of image pairs containing corresponding features.
+- **Feature Matching:** The descriptors are then compared across images using a similarity measure. This process yields a set of candidate image pairs containing corresponding features.
 
-- **Geometric verification:** This last task ensures that the corresponding features map the same point by estimating a valid transformation that maps features points between image pairs. Its output is a graph composed of images as nodes and verified image pairs as edges.
+- **Geometric verification:** Since the previous matching relies only on appearance, some correspondances may be wrong, as two different places in the same scene may be similar. The goal of this step is therefore to filter them out by estimating, with RANSAC, a geometric model that is consistent with the positions of the matched points in the two images. In our scenes, the camera moves around the objects, so the relevant model is the epipolar geometry. A pair is kept only if enough correspondances are consistent with the estimated model (15 correspondances by default). The output of this stage is a scene graph composed of images as nodes and verified image pairs as edges.
 
 ##### Incremental Reconstruction
 The goal of this second stage is to incrementally reconstruct the scene (3D points and camera poses).
