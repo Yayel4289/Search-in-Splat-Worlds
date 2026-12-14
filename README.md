@@ -105,12 +105,10 @@ In order to render them on a 2D plane, the Gaussians are *splatted* via *rasteri
 ##### Training
 Here is the training pipeline:
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/gs_training_dark.svg">
-  <img src="assets/gs_training.svg" alt="Pipeline 3D Gaussian Splatting" width="100%">
-</picture>
+<img width="100%" alt="3DGS Training Pipeline" src="https://github.com/user-attachments/assets/52ae611f-b748-4c23-8b7d-d8d80fabed23" />
 
 The SfM points come from COLMAP and allow to build the first 3D Gaussians.
+
 
 ##### Depth maps
 
@@ -119,3 +117,22 @@ The SfM points come from COLMAP and allow to build the first 3D Gaussians.
 #### Results
 
 ### 2D Annotations
+
+
+## References
+<details>
+<summary>Hey</summary>
+
+```bibtex
+@misc{kerbl20233dgaussiansplattingrealtime,
+      title={3D Gaussian Splatting for Real-Time Radiance Field Rendering}, 
+      author={Bernhard Kerbl and Georgios Kopanas and Thomas Leimkühler and George Drettakis},
+      year={2023},
+      eprint={2308.04079},
+      archivePrefix={arXiv},
+      primaryClass={cs.GR},
+      url={https://arxiv.org/abs/2308.04079}, 
+}
+```
+
+</details>
