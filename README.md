@@ -55,19 +55,21 @@ These steps are repeated until no more images can be registered.
 
 We used [https://www.frametoolkit.com/](https://www.frametoolkit.com/) to extract frames from scenes videos
 
-### COLMAP Execution
+#### COLMAP Execution
 
-To train COLMAP, we used the release 4.2 available on his [GitHub repository](https://github.com/colmap).
-
-These issues have been encountered:
- - The SiftExtraction.use_gpu was an unrecognised uption so we replaced it by the FeatureExtraction.use_gpu
- - The SiftMatching.use_gpu was also replaced by the FeatureMatching.use_gpu
+To train COLMAP, we used the ```convert.py``` script of the [3DGS repository](https://github.com/graphdeco-inria/gaussian-splatting). We also used the release 4.2 available on his [GitHub repository](https://github.com/colmap), which provides a GUI to visualize the recovered 3D points cloud. 
 
 The command line to run COLMAP in python is:
 
 ```bash
 python convert.py -s ..\..\VPSS\data\scenes\layoutA\TP --colmap_executable "..\..\colmap-x64-windows-cuda\bin\colmap.exe".
 ```
+where ```-s / --source_path``` is the location of the input images and ```--colmap_executable``` is the path to the COLMAP executable.
+
+#### Results
+
+https://github.com/user-attachments/assets/d79ac824-cf5d-4dcd-9caf-c1e5c902f985
+
 
 ### Training the original 3DGS implementation
 
