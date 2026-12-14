@@ -57,7 +57,7 @@ We used [https://www.frametoolkit.com/](https://www.frametoolkit.com/) to extrac
 
 #### COLMAP Execution
 
-To train COLMAP, we used the ```convert.py``` script of the [3DGS repository](https://github.com/graphdeco-inria/gaussian-splatting). We also used the release 4.2 available on his [GitHub repository](https://github.com/colmap), which provides a GUI to visualize the recovered 3D points cloud. 
+To train COLMAP, we used the ```convert.py``` script of the [3DGS repository](https://github.com/graphdeco-inria/gaussian-splatting). We also used the release 4.2 available on the [original GitHub repository](https://github.com/colmap), which provides a GUI to visualize the recovered 3D points cloud. 
 
 The command line to run COLMAP in python is:
 
