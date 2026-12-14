@@ -59,7 +59,7 @@ We used [https://www.frametoolkit.com/](https://www.frametoolkit.com/) to extrac
 
 #### COLMAP Execution
 
-To train COLMAP, we used the ```convert.py``` script of the [3DGS repository](https://github.com/graphdeco-inria/gaussian-splatting). We also used the release 4.2 available on the [original GitHub repository](https://github.com/colmap), which provides a GUI to visualize the recovered 3D points cloud. 
+To train COLMAP, we used the ```convert.py``` script of the [3DGS repository](https://github.com/graphdeco-inria/gaussian-splatting). We also used the release 4.2 available on the [original GitHub repository](https://github.com/colmap), which provides a GUI to visualize the recovered 3D point cloud. 
 
 The command line to run COLMAP in python is:
 
@@ -69,8 +69,16 @@ python convert.py -s ..\..\VPSS\data\scenes\layoutA\TP --colmap_executable "..\.
 where ```-s / --source_path``` is the location of the input images and ```--colmap_executable``` is the path to the COLMAP executable.
 
 #### Results
-
+The following video shows how COLMAP recovers the 3D points. Each red pyramid represents the pose of a registered camera.
 https://github.com/user-attachments/assets/d79ac824-cf5d-4dcd-9caf-c1e5c902f985
+
+
+The following video illustrates a tour around this sparse 3D point cloud.
+
+https://github.com/user-attachments/assets/88758e7b-552a-490b-9db0-ff7591b23c27
+
+
+
 
 
 ### Training the original 3DGS implementation
