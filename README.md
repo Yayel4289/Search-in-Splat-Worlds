@@ -70,8 +70,8 @@ where ```-s / --source_path``` is the location of the input images and ```--colm
 
 #### Results
 The following video shows how COLMAP recovers the 3D points. Each red pyramid represents the pose of a registered camera.
-https://github.com/user-attachments/assets/d79ac824-cf5d-4dcd-9caf-c1e5c902f985
 
+https://github.com/user-attachments/assets/d79ac824-cf5d-4dcd-9caf-c1e5c902f985
 
 The following video illustrates a tour around this sparse 3D point cloud.
 
