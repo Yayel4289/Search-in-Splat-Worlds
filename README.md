@@ -63,10 +63,35 @@ python convert.py -s ..\..\VPSS\data\scenes\layoutA\TP --colmap_executable "..\.
 
 #### Theory behind the Gaussian Splatting
 
-##### Base theory
+##### Core Idea
+The core idea of the 3-Dimensional Gaussian Splatting (3DGS) is to represent the
+scene as a set of $ N $ 3D Gaussians, defined as follow:
+\[
+    \mathcal{G} = \bigl\{(\mathcal{N}(\mu_i, \boldsymbol{\Sigma}_i), \alpha_i, c_i)\bigr\}_{i=1}^N,
+\]
+with the above parameters being:
+- Position $ \boldsymbol{\mu} $: The mean of the Gaussian,
+- Covariance Matrix $ \boldsymbol{\Sigma} $: Its shape and orientation,
+- Color $ \boldsymbol{c} $: Its appearance (represented by Spherical Harmonics),
+- Opacity $ \boldsymbol{\alpha} $: Its transparency value.
 
-##### Depth maps theory
+In order to render them on a 2D plane, the Gaussians are *splatted* via *rasterization*, which consists of:
+- 1. projecting the 3D Gaussians onto a 2D plane,
+- 2. sorting them based on their distance from the (supposed) camera position,
+- 3. blending their colors and opacities to get a color for each pixel. 
 
-#### Training
+##### Training
+Here is the training pipeline:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/gs_training_dark.svg">
+  <img src="assets/gs_training.svg" alt="Pipeline 3D Gaussian Splatting" width="100%">
+</picture>
+
+The SfM points come from COLMAP and allow to build the first 3D Gaussians.
+
+##### Depth maps
+
+#### Training in practice 
 
 #### Results
