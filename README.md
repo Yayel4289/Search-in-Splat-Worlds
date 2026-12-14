@@ -103,7 +103,7 @@ In order to render them on a 2D plane, the Gaussians are *splatted* via *rasteri
 - 3. blending their colors and opacities to get a color for each pixel. 
 
 ##### Training
-Here is the training pipeline:
+Here is the training pipeline ([Kerbl et al., 2023](#ref-kerbl20233dgaussiansplattingrealtime)):
 
 <img width="100%" alt="3DGS Training Pipeline" src="https://github.com/user-attachments/assets/52ae611f-b748-4c23-8b7d-d8d80fabed23" />
 
@@ -120,19 +120,16 @@ The SfM points come from COLMAP and allow to build the first 3D Gaussians.
 
 
 ## References
-<details>
-<summary>Hey</summary>
 
-```bibtex
-@misc{kerbl20233dgaussiansplattingrealtime,
-      title={3D Gaussian Splatting for Real-Time Radiance Field Rendering}, 
-      author={Bernhard Kerbl and Georgios Kopanas and Thomas Leimkühler and George Drettakis},
-      year={2023},
-      eprint={2308.04079},
-      archivePrefix={arXiv},
-      primaryClass={cs.GR},
-      url={https://arxiv.org/abs/2308.04079}, 
-}
-```
+<div id="refs" class="references csl-bib-body" data-entry-spacing="0">
 
-</details>
+<div id="ref-kerbl20233dgaussiansplattingrealtime" class="csl-entry">
+
+</span><span class="csl-right-inline">B. Kerbl, G. Kopanas, T.
+Leimkühler, and G. Drettakis, “3D gaussian splatting for real-time
+radiance field rendering.” 2023. Available:
+<https://arxiv.org/abs/2308.04079></span>
+
+</div>
+
+</div>
