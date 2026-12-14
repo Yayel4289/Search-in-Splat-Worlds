@@ -89,8 +89,8 @@ https://github.com/user-attachments/assets/88758e7b-552a-490b-9db0-ff7591b23c27
 
 ##### Depth maps theory
 
-### 2D Annotations
-
 #### Training
 
 #### Results
+
+### 2D Annotations
