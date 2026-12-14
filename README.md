@@ -29,14 +29,16 @@ information about the objects' shape as possible.
 Among the multiple 3D reconstruction algorithms that have been developed, [COLMAP](https://colmap.org/) is one of the most widely used. This section presents an overview of the theory behind this algorithm.
 
 #### Theory behind COLMAP
-COLMAP is an open-source tool designed for advanced **Incremental Structure-from-Motion (SfM)** and **Multi-View Stereo (MVS)** reconstruction tasks. In this project, we are only interested in the SfM pipeline, which consists of two main steps: **Correspondence Search** and **Incremental Reconstruction**.
+COLMAP is an open-source tool designed for advanced **Incremental Structure-from-Motion (SfM)** and **Multi-View Stereo (MVS)** reconstruction tasks. In this project, we are only interested in the SfM pipeline, which consists of two main steps: **Correspondence Search** and **Incremental Reconstruction**, as seen in the following figure.
+
+<img width="1567" height="314" alt="Screenshot 2026-12-14 100455" src="https://github.com/user-attachments/assets/79af2fb9-e59b-49a4-b29f-19cad676518f" />
 
 ##### Correspondence Search
 This first stage is divided in three main tasks:
 
 - **Feature Extraction:** For each image, SfM detects a set of distinctive keypoints and describes each one with a descriptor that summarizes the local appearance around it. These features should be robust to change such as rotation and scaling. For this reason, SIFT is typically used, although other descriptors can be considered.
   
-- **Feature Matching:** The descriptors are then compared across images using a similarity measure. This process yields a set of candidate image pairs containing corresponding features.
+- **Feature Matching:** The descriptors are then compared across images using a similarity measure (typically the Euclidean distance between descriptors). This process yields a set of candidate image pairs containing corresponding features.
 
 - **Geometric verification:** Since the previous matching relies only on appearance, some correspondences may be wrong, as two different places in the same scene may be similar. The goal of this step is therefore to filter them out by estimating, with RANSAC, a geometric model that is consistent with the positions of the matched points in the two images. In our scenes, the camera moves around the objects, so the relevant model is the epipolar geometry. A pair is kept only if enough correspondances are consistent with the estimated model (15 inlier correspondences by default). The output of this stage is a scene graph composed of images as nodes and verified image pairs as edges.
 
