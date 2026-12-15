@@ -59,14 +59,14 @@ We used [https://www.frametoolkit.com/](https://www.frametoolkit.com/) to extrac
 
 #### COLMAP Execution
 
-To train COLMAP, we used the ```convert.py``` script of the [3DGS repository](https://github.com/graphdeco-inria/gaussian-splatting). We also used the release 4.2 available on the [original GitHub repository](https://github.com/colmap), which provides a GUI to visualize the recovered 3D point cloud. 
+To train COLMAP, we used the `convert.py` script of the [3DGS repository](https://github.com/graphdeco-inria/gaussian-splatting). We also used the release 4.2 available on the [original GitHub repository](https://github.com/colmap), which provides a GUI to visualize the recovered 3D point cloud. 
 
 The command line to run COLMAP in python is:
 
 ```bash
 python convert.py -s ..\..\VPSS\data\scenes\layoutA\TP --colmap_executable "..\..\colmap-x64-windows-cuda\bin\colmap.exe".
 ```
-where ```-s / --source_path``` is the location of the input images and ```--colmap_executable``` is the path to the COLMAP executable.
+where `-s / --source_path` is the location of the input images and `--colmap_executable` is the path to the COLMAP executable.
 
 #### Results
 The following video shows how COLMAP recovers the 3D points. Each red pyramid represents the pose of a registered camera.
@@ -117,7 +117,7 @@ The SfM points come from COLMAP and allow to build the first 3D Gaussians.
 #### Results
 
 ### 2D Annotations
-
+To qualitatively evaluate the rasterized images obtained from 3DGS, an additional step is performed. Each image in the `gt/` folder of the test set is annotated with a bounding box around the target whenever it is visible. Since a rendered image shares its camera pose and resolution with the corresponding ground-truth photograph, the same bounding box can be overlaid on the rasterized image. We then visually inspect whether the target is correctly reconstructed within the box. Furthermore, this step is required for the remainder of this project.
 
 ## References
 
