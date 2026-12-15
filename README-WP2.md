@@ -263,8 +263,8 @@ L'archive `/kaggle/working/wp2_results.zip` regroupe le contenu du dossier de r�
 
 Le pipeline permet d'étudier deux aspects complémentaires :
 
-1. **La cohérence GT/RENDER** : dans quelle mesure les cartes de saillance calculées sur les rendus 3DGS ressemblent-elles à celles calculées sur les photographies réelles ?
-2. **La localisation de la saillance par rapport aux cibles annotées** : quelle part de la saillance se trouve dans les boîtes des objets demandés, et le maximum de saillance tombe-t-il dans ces boîtes ?
+1. **La cohérence GT/RENDER** : Les métriques calculées montre que les saillances sont très semblables entre les images réelles et les rendus 3DGS. Au niveau des modèles, on constate que Unisal donne de moins bon résultats que les trois autres modèles.
+2. **La localisation de la saillance par rapport aux cibles annotées** : Pour définir que le maximum se trouve dans la box il faut vérifier le *Peak Hit* qui vaut 1 si le pic se trouve vraiment à l'intérieur de la box. Pour définir que la majorité de la saillance se trouve dans la box, il suffit d'analyser la *Target Mass* et de vérifier qu'elle est supérieure à 50%. Il convient cependant de vérifier la place que prend la box sur l'image. En effet, si la box recouvre toute l'image il est normal que la saillance se trouve à l'intérieure de cette dernière.
 
 La première analyse compare des distributions de saillance entre deux représentations d'une même scène. La seconde confronte chaque carte à une région cible annotée. Ces deux analyses sont complémentaires et leurs métriques ne doivent pas être confondues.
 
