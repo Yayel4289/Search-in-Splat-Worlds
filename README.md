@@ -107,16 +107,35 @@ In order to render them on a 2D plane, the Gaussians are *splatted* via *rasteri
 - 1. projecting the 3D Gaussians onto a 2D plane,
 - 2. sorting them based on their distance from the (supposed) camera position,
 - 3. blending their colors and opacities to get a color for each pixel. 
+<img width="100%" alt="Rasterization" src="https://github.com/user-attachments/assets/272e3b54-98ac-4ad0-90c7-49e255088ec6" />
 
 ##### Training
 Here is the training pipeline ([Kerbl et al., 2023](#ref-kerbl20233dgaussiansplattingrealtime)):
 
 <img width="100%" alt="3DGS Training Pipeline" src="https://github.com/user-attachments/assets/52ae611f-b748-4c23-8b7d-d8d80fabed23" />
 
-The SfM points come from COLMAP and allow to build the first 3D Gaussians.
+The SfM points come from COLMAP and allow to build the first 3D Gaussians. They are then projected (rasterized) in 2D with the point of view of camera poses from the [COLMAP section](#recovering-the-camera-poses-with-colmap). This step is parallelizable, since the camera poses can be reconstructed from tiny rasterized tiles, giving the name *Differentiable Tile Rasterizer*. Next, the assembled images are compared to the ground truth images via a combined loss:
+\[
+    L = (1 - \lambda) L_1 + \lambda L_{\text{D-SSIM}}
+\]
+where $ \lambda \in [0,1] $ ($ 0.2 $ by default) is an hyperparameter managing the tradeoff between:
+- $ \displaystyle{L_1 = \frac{1}{|\Omega|} \sum_{p \in \Omega} ||\hat{I}(p) - I(p)||_1} $, the Pixel-wise Photometric Loss.
+    - $ \hat{I} $ (resp. $ I $) represents the reconstructed image (resp. ground truth image),
+    - $ \Omega $ is the set containing all the pixels for both images.
 
+- $ \displaystyle{L_{\text{SSIM}} = \frac{1 - SSIM(I, \hat{I})}{2}} $, the Differentiable Structural Similarity (D-SSIM).
+    - [$SSIM$ Formula](https://en.wikipedia.org/wiki/Structural_similarity)
 
-##### Depth maps
+After computing the loss, the backpropagation can operate and is used to:
+- optimize the parameters described in the [Core Idea section](#core-idea),
+- adapt the number of Gaussians (in *Adaptive Density Control*).
+
+##### Depth Maps
+The training can be even more efficient with *Depth Maps* generated from the SfM points, carrying the information of depth arount the treated space: this is especially useful for the rasterization when the Gaussians have to be sorted. The objective function becomes:
+\[
+    L = (1 - \lambda) L_1 + \lambda L_{\text{D-SSIM}} + \lambda_{\text{depth}} L_{\text{depth}}
+\]
+where $ \lambda_{\text{depth}} \in [0,1] $ is an hyperparameter managing $ L_{\text{depth}} $, the loss linked to the depth maps. The computation process of depth maps and $ L_{\text{depth}} $ used in the training can be found in the paper [Depth Anything V2](ref-yang2024depthv2).
 
 #### Training in practice 
 
@@ -155,17 +174,21 @@ As shown in the following images, the target lies within the bounding box on the
 
 <div id="refs" class="references csl-bib-body" data-entry-spacing="0">
 
-<div id="ref-Schonberger_2016_CVPR" class="csl-entry">
-<span class="csl-left-margin"></span><span class="csl-right-inline">Schönberger, J. L. and Frahm, J.-M. “Structure-from-motion revisited,” in <em>proceedings of the IEEE conference on computer vision and pattern recognition (CVPR)</em>, 2016.</span>
-</div>
-
 <div id="ref-kerbl20233dgaussiansplattingrealtime" class="csl-entry">
 
+<span class="csl-left-margin">\[1\]
 </span><span class="csl-right-inline">B. Kerbl, G. Kopanas, T.
 Leimkühler, and G. Drettakis, “3D gaussian splatting for real-time
 radiance field rendering.” 2023. Available:
 <https://arxiv.org/abs/2308.04079></span>
 
+</div>
+
+<div id="ref-yang2024depthv2" class="csl-entry">
+
+<span class="csl-left-margin">\[2\]
+</span><span class="csl-right-inline">L. Yang *et al.*, “Depth anything
+V2.” 2024. Available: <https://arxiv.org/abs/2406.09414></span>
 
 </div>
 
