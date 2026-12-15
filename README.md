@@ -29,7 +29,7 @@ information about the objects' shape as possible.
 Among the multiple 3D reconstruction algorithms that have been developed, [COLMAP](https://colmap.org/) is one of the most widely used. This section presents an overview of the theory behind this algorithm.
 
 #### Theory behind COLMAP
-COLMAP is an open-source tool designed for advanced **Incremental Structure-from-Motion (SfM)** and **Multi-View Stereo (MVS)** reconstruction tasks. In this project, we are only interested in the SfM pipeline, which consists of two main steps: **Correspondence Search** and **Incremental Reconstruction**, as seen in the following figure([Schönberger and Frahm, 2016](#ref-Schonberger_2016_CVPR)).
+COLMAP is an open-source tool designed for advanced **Incremental Structure-from-Motion (SfM)** and **Multi-View Stereo (MVS)** reconstruction tasks. In this project, we are only interested in the SfM pipeline, which consists of two main steps: **Correspondence Search** and **Incremental Reconstruction**, as seen in the following figure ([Schönberger and Frahm, 2016](#ref-Schonberger_2016_CVPR)).
 
 <p align="center">
   <img width="1567" height="314" alt="Screenshot 2026-12-14 100455" src="https://github.com/user-attachments/assets/79af2fb9-e59b-49a4-b29f-19cad676518f" />
