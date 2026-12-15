@@ -29,7 +29,7 @@ information about the objects' shape as possible.
 Among the multiple 3D reconstruction algorithms that have been developed, [COLMAP](https://colmap.org/) is one of the most widely used. This section presents an overview of the theory behind this algorithm.
 
 #### Theory behind COLMAP
-COLMAP is an open-source tool designed for advanced **Incremental Structure-from-Motion (SfM)** and **Multi-View Stereo (MVS)** reconstruction tasks. In this project, we are only interested in the SfM pipeline, which consists of two main steps: **Correspondence Search** and **Incremental Reconstruction**, as seen in the following figure ([Sch"onberger and Frahm](#ref-Schonberger_2016_CVPR)).
+COLMAP is an open-source tool designed for advanced **Incremental Structure-from-Motion (SfM)** and **Multi-View Stereo (MVS)** reconstruction tasks. In this project, we are only interested in the SfM pipeline, which consists of two main steps: **Correspondence Search** and **Incremental Reconstruction**, as seen in the following figure ([Schönberger and Frahm](#ref-Schonberger_2016_CVPR)).
 
 <img width="1567" height="314" alt="Screenshot 2026-12-14 100455" src="https://github.com/user-attachments/assets/79af2fb9-e59b-49a4-b29f-19cad676518f" />
 
@@ -123,6 +123,10 @@ The SfM points come from COLMAP and allow to build the first 3D Gaussians.
 
 <div id="refs" class="references csl-bib-body" data-entry-spacing="0">
 
+<div id="ref-Schonberger_2016_CVPR" class="csl-entry">
+<span class="csl-left-margin"></span><span class="csl-right-inline">J. L. Schönberger and J.-M. Frahm, “Structure-from-motion revisited,” in *proceedings of the IEEE conference on computer vision and pattern recognition (CVPR)*, 2016.</span>
+</div>
+
 <div id="ref-kerbl20233dgaussiansplattingrealtime" class="csl-entry">
 
 </span><span class="csl-right-inline">B. Kerbl, G. Kopanas, T.
@@ -130,12 +134,6 @@ Leimkühler, and G. Drettakis, “3D gaussian splatting for real-time
 radiance field rendering.” 2023. Available:
 <https://arxiv.org/abs/2308.04079></span>
 
-
-</div>
-
-<div id="ref-Schonberger_2016_CVPR" class="csl-entry">
-<span class="csl-left-margin">\[2\]</span><span class="csl-right-inline">J. L. Sch"onberger and J.-M. Frahm, "Structure-from-motion revisited," In *Proceedings of the IEEE conference on computer vision and pattern recognition (CVPR)*, 2016.</span>
-</div>
 
 </div>
 
