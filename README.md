@@ -127,7 +127,7 @@ To qualitatively evaluate the rasterized images obtained from 3DGS, an additiona
 
 Since a rendered image shares its camera pose and resolution with the corresponding ground-truth photograph, the same bounding box can be projected onto the rasterized image. We then visually inspect whether the target is correctly reconstructed within the box. Furthermore, this step is required for the remainder of this project.
 
-As shown in the following images, the target lies within the bounding box on the rasterized images as well. Thus suggests that the rasterized images are well reconstructed by the 3D Gaussians.
+As shown in the following images, the target lies within the bounding box on the rasterized images as well. This suggests that the target is well reconstructed by the 3D Gaussians.
 
 </br>
 
