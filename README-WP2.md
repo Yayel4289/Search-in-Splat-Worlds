@@ -84,7 +84,196 @@ Sous cet angle plus plongeant, le cylindre blanc et l'objet adjacent conservent 
 
 Sur cette troisième vue, la saillance se concentre nettement sur l'objet contrasté au centre de la table, tandis que la pochette sombre, le chargeur en bas à droite et les pieds de chaises en arrière-plan n'attirent qu'une attention marginale.
 
-**Comparaison GT vs rendus 3DGS :** qualitativement, les cartes de saillance $S_{BU}$ générées sur les photos réelles et sur les rendus 3DGS sont très proches. Les pics principaux au premier plan sont fidèlement préservés, ce qui indique que le rendu 3DGS conserve bien les contrastes et indices visuels dominants. Les rares écarts visibles restent faibles et se localisent principalement dans les zones périphériques ou d'arrière-plan, où la reconstruction 3DGS présente un léger flou ou de petits artefacts.
+**Comparaison GT vs rendus 3DGS :** qualitativement, les cartes de saillance $S_{BU}$ générées sur les photos réelles et sur les rendus 3DGS sont très proches. Les pics principaux au premier plan sont fidèlement préservés, ce qui indique que le rendu 3DGS conserve bien les contrastes et indices visuels dominants. Les rares écarts visibles restent faibles et se localisent principalement dans les zones périphériques ou d'arrière-plan (par exemple en haut à gauche sur les vues `00010`, `00015` et `00025`), où la reconstruction 3DGS présente un léger flou ou de petits artefacts.
+
+## 3. Implémentation du pipeline UniRare (notebook Kaggle)
+
+Cette section décrit le notebook `unirare-final.ipynb` utilisé pour exécuter UniRare sur les images du WP2, comparer les cartes de saillance entre les photos réelles et les rendus 3DGS, puis évaluer les cartes par rapport aux annotations disponibles.
+
+> **Périmètre du notebook :** le notebook analysé implémente le pipeline UniRare (*bottom-up*) et l'évaluation par annotations. Le README présente également ScanDDM comme approche *top-down*, mais le code de ce notebook ne contient pas l'implémentation de ScanDDM ni le calcul de scanpaths.
+
+### 3.1. Environnement et dépendances
+
+Le notebook est exécuté dans Kaggle. Il commence par cloner le dépôt UniRare, installer ses dépendances et télécharger les poids pré-entraînés. Il ajoute ensuite le dépôt au chemin Python afin de pouvoir importer les modules du projet.
+
+Les bibliothèques utilisées dans le notebook comprennent notamment :
+
+- **PyTorch** pour charger et exécuter les réseaux ;
+- **OpenCV** pour lire et redimensionner les images ;
+- **NumPy** pour manipuler les cartes de saillance ;
+- **Pandas** pour organiser les résultats et exporter les fichiers CSV ;
+- **Matplotlib** pour générer les graphiques de comparaison.
+
+Le notebook ne réentraîne pas les modèles : il charge leurs poids pré-entraînés et effectue l'inférence.
+
+### 3.2. Configuration des données et des expériences
+
+Les principaux paramètres sont regroupés dans la cellule de configuration :
+
+| Paramètre | Rôle |
+|---|---|
+| `PROJECT_ROOT` | Emplacement du dépôt UniRare cloné dans Kaggle. |
+| `WORK` | Dossier principal des résultats (`/kaggle/working/wp2_results`). |
+| `MAP_ROOT` | Dossier des cartes générées et enregistrées au format `.npy`. |
+| `NORM_ROOT` | Dossier des cartes normalisées. |
+| `METRIC_ROOT` | Dossier des métriques et des tableaux CSV. |
+| `ANNOTATION_ROOT` | Dossier contenant les annotations JSON. |
+| `MODELS` | Modèles évalués : `Unisal`, `TranSalNetDense`, `TranSalNetRes` et `TempSal`. |
+| `MAP_KIND` | Type de carte utilisé pour les comparaisons principales : `saliency_Itti`. |
+| `LAYERS_INDEX` | Couches sélectionnées pour l'extraction des caractéristiques utilisées par `RarityNetwork` : couches 3, 4 et 5. |
+| `RUN_INFERENCE` | Si `True`, lance l'inférence ; si `False`, réutilise les cartes déjà présentes. |
+
+Quatre ensembles d'images sont déclarés : `LayoutA_TP`, `LayoutA_TA`, `LayoutB_TP` et `LayoutB_TA`. Pour chacun, le notebook définit deux côtés :
+
+- `GT` : photographies réelles (*Ground Truth*) ;
+- `RENDER` : rendus issus de la reconstruction 3DGS.
+
+Les chemins d'accès sont propres à l'arborescence Kaggle utilisée dans cette expérience. Ils doivent être adaptés si le jeu de données est déplacé ou renommé.
+
+### 3.3. Organisation et identification des images
+
+Plusieurs fonctions utilitaires préparent les données :
+
+- `images_in(folder)` parcourt récursivement un dossier et repère les images PNG, JPG et JPEG ;
+- `frame_key(path, root)` construit une clé relative à partir du chemin de l'image ;
+- `safe_key(key)` transforme cette clé en nom de fichier compatible avec le système de stockage ;
+- `image_index(root)` associe chaque clé à son fichier image ;
+- `map_path(dataset, model, side, key, kind)` construit le chemin de sauvegarde d'une carte `.npy`.
+
+L'utilisation d'une clé relative permet d'associer les images et les cartes produites, tout en conservant l'identification du dataset, du modèle et du côté GT/RENDER.
+
+### 3.4. Inférence UniRare et sauvegarde des cartes
+
+La fonction `inference()` parcourt les quatre modèles, les quatre ensembles de données, les deux côtés (GT et RENDER) et les images disponibles.
+
+Pour chaque modèle, le réseau est chargé une seule fois, puis réutilisé pour traiter les images. Pour chaque image :
+
+1. Le modèle hôte produit une carte de saillance `saliency` et les activations intermédiaires `layers`.
+2. `RarityNetwork` exploite les activations des couches sélectionnées pour calculer une carte de rareté `rarity`.
+3. Le notebook construit plusieurs variantes de fusion :
+   - `saliency` : carte du modèle hôte ;
+   - `rarity` : carte de rareté ;
+   - `saliency_Add` : fusion additive ;
+   - `saliency_Prod` : fusion multiplicative ;
+   - `saliency_Itti` : fusion selon la méthode d'Itti.
+4. Les cartes sont enregistrées au format NumPy `.npy`, dans une arborescence séparant dataset, modèle et côté.
+
+Le paramètre `MAP_KIND = 'saliency_Itti'` indique que les comparaisons GT/RENDER et la normalisation décrites ci-dessous utilisent la carte issue de la fusion Itti. Les autres variantes sont également sauvegardées par l'étape d'inférence.
+
+Les erreurs rencontrées pendant l'inférence sont consignées dans `inference_errors.csv`. Le modèle est supprimé après son utilisation et le cache CUDA est libéré lorsque cela est possible.
+
+### 3.5. Comparaison des cartes GT et RENDER
+
+La fonction `pair_metrics(gt, render)` compare deux cartes correspondant à la même vue, l'une calculée sur la photo réelle et l'autre sur le rendu 3DGS.
+
+Avant le calcul, les deux cartes sont converties en matrices 2D et normalisées par min-max. Si leurs dimensions diffèrent, la carte RENDER est redimensionnée à la taille de la carte GT.
+
+Trois métriques sont calculées :
+
+- **CC (Correlation Coefficient)** : corrélation linéaire entre les valeurs des deux cartes. Une valeur élevée indique que leurs variations spatiales sont similaires.
+- **SIM (Similarity)** : somme des minima entre les deux distributions de saillance normalisées en probabilités. Une valeur élevée indique un fort recouvrement des distributions.
+- **KL (Kullback–Leibler divergence, GT vers RENDER)** : mesure l'écart entre la distribution GT et la distribution RENDER. Une valeur faible indique des distributions proches. Cette divergence est directionnelle : le notebook calcule `KL_GT_to_RENDER`.
+
+La fonction `evaluate()` parcourt les clés d'images communes aux dossiers GT et RENDER, pour chaque modèle et chaque dataset. Les paires dont une carte est absente ou dont le calcul échoue sont consignées dans `missing_pairs.csv`.
+
+Les résultats sont exportés dans `metrics_per_frame.csv`, dans un CSV par dataset, puis dans `summary_by_dataset_model.csv` avec la moyenne et l'écart-type des métriques. Des graphiques de comparaison sont également générés pour CC, SIM et KL.
+
+### 3.6. Normalisation des cartes
+
+La fonction `minmax()` ramène les valeurs d'une carte dans l'intervalle [0, 1]. Si la carte est constante, elle renvoie une carte nulle afin d'éviter une division par zéro.
+
+La fonction `normalize_all()` applique cette normalisation aux cartes correspondant à `MAP_KIND`, puis les enregistre dans `NORM_ROOT`. Cette étape produit une copie normalisée des cartes ; elle ne remplace pas les cartes originales.
+
+### 3.7. Évaluation à partir des annotations JSON
+
+Le notebook dispose d'une seconde évaluation, qui mesure la position de la saillance par rapport aux régions annotées comme objets cibles.
+
+#### Format des annotations
+
+Les fichiers fournis utilisent le format JSON de type LabelMe. Une annotation est stockée dans la liste `shapes`. Chaque forme contient notamment :
+
+- `label` : classe de l'objet (par exemple `keyboard`) ;
+- `points` : coordonnées des sommets du rectangle ;
+- `shape_type` : type de forme, ici `rectangle`.
+
+Le fichier contient aussi `imagePath`, `imageWidth` et `imageHeight`. La fonction `annotation_entries()` convertit les sommets en boîte englobante au format `(x_min, y_min, x_max, y_max)`. Le lecteur contient également des branches pour certains formats COCO et dictionnaires personnalisés, mais le jeu d'annotations examiné dans cette expérience est de type LabelMe.
+
+#### Association des annotations aux images
+
+- `find_annotation_files()` recherche récursivement les fichiers JSON sous `ANNOTATION_ROOT`.
+- `annotation_dataset(path)` déduit le dataset à partir du chemin et associe les annotations à `LayoutA_TP` ou `LayoutB_TP`.
+- `annotation_entries()` extrait le nom de l'image, les coordonnées de la boîte et les dimensions de l'image.
+
+Pour chaque boîte reconnue, le notebook recherche l'image correspondante dans les dossiers GT et RENDER, puis récupère la carte de saillance de chaque modèle lorsqu'elle existe.
+
+#### Métriques par boîte
+
+La fonction `target_scores(saliency, box, source_size)` normalise la carte, adapte les coordonnées de la boîte à la résolution de la carte, puis construit un masque binaire de la région cible.
+
+Elle calcule :
+
+- **Target mass** : somme de la saillance à l'intérieur de la boîte, divisée par la saillance totale de l'image. Une valeur élevée indique qu'une plus grande part de la saillance est située dans la région cible.
+- **Target coverage at 0.5** : proportion de pixels de la boîte dont la saillance normalisée est supérieure ou égale à 0,5.
+- **Peak hit** : vaut 1 si le pixel de saillance maximale de toute l'image se trouve dans la boîte, et 0 sinon.
+- **Box area fraction** : proportion de la surface de l'image couverte par la boîte. Cette valeur est une information descriptive complémentaire.
+
+Les métriques sont calculées séparément pour chaque modèle et pour les côtés GT et RENDER. Le résumé regroupe ensuite les résultats par dataset, modèle et côté, et calcule les moyennes.
+
+#### Images sans annotation et interprétation
+
+Le jeu d'annotations examiné contient **52 fichiers JSON : 30 contiennent au moins un rectangle et 22 ont une liste `shapes` vide**. Un fichier sans boîte ne permet pas de calculer les métriques liées à une cible. Il ne faut donc pas lui attribuer artificiellement une valeur nulle : il doit être comptabilisé séparément et exclu des moyennes des métriques par boîte.
+
+Dans la version corrigée du traitement, les fichiers sans boîte sont enregistrés séparément dans `annotation_no_boxes.csv`, tandis que `annotation_unresolved.csv` est réservé aux problèmes réels (JSON illisible, dataset non identifiable, image non appariée, carte manquante ou erreur de calcul). Les résultats par boîte et leur résumé sont enregistrés dans `annotation_metrics_per_box.csv` et `annotation_summary.csv`.
+
+> Les nombres 30 et 22 décrivent le contenu du lot de 52 JSON inspecté. Ils ne signifient pas que chaque modèle possède 30 observations indépendantes : les lignes du CSV dépendent aussi des cartes disponibles pour chaque modèle et chaque côté.
+
+### 3.8. Ordre d'exécution et fichiers produits
+
+Le point d'entrée du notebook exécute les étapes suivantes :
+
+1. Affichage du nombre d'images GT et RENDER dans chaque dataset.
+2. Inférence UniRare si `RUN_INFERENCE=True`.
+3. Comparaison des cartes GT/RENDER avec `evaluate()`.
+4. Normalisation des cartes avec `normalize_all()`.
+5. Évaluation des annotations avec `evaluate_annotations()`.
+6. Création d'une archive ZIP avec `zip_outputs()`.
+
+Principaux fichiers produits dans `wp2_results/` :
+
+| Fichier | Contenu |
+|---|---|
+| `maps/` | Cartes de saillance, de rareté et cartes fusionnées au format `.npy`. |
+| `normalized/` | Copies normalisées des cartes sélectionnées. |
+| `metrics/metrics_per_frame.csv` | Métriques GT/RENDER par image et par modèle. |
+| `metrics/summary_by_dataset_model.csv` | Moyennes et écarts-types par dataset et modèle. |
+| `metrics/missing_pairs.csv` | Paires d'images ou cartes manquantes et erreurs de comparaison. |
+| `metrics/inference_errors.csv` | Erreurs survenues pendant l'inférence. |
+| `metrics/annotation_metrics_per_box.csv` | Métriques calculées pour chaque boîte annotée. |
+| `metrics/annotation_summary.csv` | Moyennes des métriques d'annotation par dataset, modèle et côté. |
+| `metrics/annotation_no_boxes.csv` | Fichiers JSON dont la liste `shapes` est vide (dans la version corrigée). |
+| `metrics/annotation_unresolved.csv` | Problèmes d'analyse ou d'association restant à examiner. |
+
+L'archive `/kaggle/working/wp2_results.zip` regroupe le contenu du dossier de résultats.
+
+### 3.9. Points d'attention pour la reproductibilité
+
+- Vérifier les chemins dans `DATASETS` et `ANNOTATION_ROOT` avant l'exécution.
+- Vérifier que les poids pré-entraînés sont disponibles et que les versions des dépendances sont compatibles avec l'environnement Kaggle.
+- Utiliser `RUN_INFERENCE=False` uniquement si les cartes attendues existent déjà pour tous les couples dataset/modèle/côté.
+- Les comparaisons GT/RENDER ne portent que sur les clés d'images présentes des deux côtés.
+- L'association des annotations utilise le nom de l'image (`imagePath`) et le numéro de vue. Les noms doivent donc être cohérents entre annotations, photos et rendus.
+- Dans le notebook fourni, les annotations sont associées à `LayoutA_TP` ou `LayoutB_TP`. Les dossiers `TA` ne sont pas inclus dans cette évaluation par annotations.
+- Les moyennes d'annotation doivent être lues avec le nombre d'observations `N_boxes` : les cartes manquantes ou les annotations non exploitables peuvent réduire le nombre de mesures disponibles.
+- Les métriques d'annotation évaluent la localisation de la saillance par rapport aux boîtes ; elles ne constituent pas une mesure de performance de détection d'objet.
+
+## 4. Synthèse
+
+Le pipeline permet d'étudier deux aspects complémentaires :
+
+1. **La cohérence GT/RENDER** : Les métriques calculées montre que les saillances sont très semblables entre les images réelles et les rendus 3DGS. Au niveau des modèles, on constate que Unisal donne de moins bon résultats que les trois autres modèles.
+2. **La localisation de la saillance par rapport aux cibles annotées** : Pour définir que le maximum se trouve dans la box il faut vérifier le *Peak Hit* qui vaut 1 si le pic se trouve vraiment à l'intérieur de la box. Pour définir que la majorité de la saillance se trouve dans la box, il suffit d'analyser la *Target Mass* et de vérifier qu'elle est supérieure à 50%. Il convient cependant de vérifier la place que prend la box sur l'image. En effet, si la box recouvre toute l'image il est normal que la saillance se trouve à l'intérieure de cette dernière.
+
+La première analyse compare des distributions de saillance entre deux représentations d'une même scène. La seconde confronte chaque carte à une région cible annotée. Ces deux analyses sont complémentaires et leurs métriques ne doivent pas être confondues.
 
 ## 3. ScanDDM
 
