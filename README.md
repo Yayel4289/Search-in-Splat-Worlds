@@ -29,9 +29,15 @@ information about the objects' shape as possible.
 Among the multiple 3D reconstruction algorithms that have been developed, [COLMAP](https://colmap.org/) is one of the most widely used. This section presents an overview of the theory behind this algorithm.
 
 #### Theory behind COLMAP
-COLMAP is an open-source tool designed for advanced **Incremental Structure-from-Motion (SfM)** and **Multi-View Stereo (MVS)** reconstruction tasks. In this project, we are only interested in the SfM pipeline, which consists of two main steps: **Correspondence Search** and **Incremental Reconstruction**, as seen in the following figure ([Schönberger and Frahm, 2016](#ref-Schonberger_2016_CVPR)).
+COLMAP is an open-source tool designed for advanced **Incremental Structure-from-Motion (SfM)** and **Multi-View Stereo (MVS)** reconstruction tasks. In this project, we are only interested in the SfM pipeline, which consists of two main steps: **Correspondence Search** and **Incremental Reconstruction**, as seen in the following figure.
 
-<img width="1567" height="314" alt="Screenshot 2026-12-14 100455" src="https://github.com/user-attachments/assets/79af2fb9-e59b-49a4-b29f-19cad676518f" />
+<p align="center">
+  <img width="1567" height="314" alt="Screenshot 2026-12-14 100455" src="https://github.com/user-attachments/assets/79af2fb9-e59b-49a4-b29f-19cad676518f" />
+  <br>
+  <em>Figure 3: Incremental SfM pipeline ([Schönberger and Frahm, 2016](#ref-Schonberger_2016_CVPR)).</em>
+</p>
+
+
 
 ##### Correspondence Search
 This first stage is divided in three main tasks:
@@ -123,9 +129,22 @@ Since a rendered image shares its camera pose and resolution with the correspond
 
 As shown in the following images, the target lies within the bounding box on the rasterized images as well. Thus suggests that the rasterized images are well reconstructed by the 3D Gaussians.
 
-<img width="912" height="837" alt="00017_compare" src="https://github.com/user-attachments/assets/1557d613-1ade-4d7b-bbd8-79cb6f393141" />
+<p align="center">
+  <img width="914" height="838" alt="00016_compare" src="https://github.com/user-attachments/assets/bc53bf53-915e-4bd4-a7c0-b3dfec71bb02" />
+  <br>
+  <em>Figure 2: Ground-truth photo (left) and rasterized image (right) with the same bounding box on the LayoutA.</em>
+</p>
 
-<img width="912" height="837" alt="00014_compare" src="https://github.com/user-attachments/assets/ca2108e6-7fee-42bb-866c-1b96c2726d91" />
+<p align="center">
+  <img width="912" height="837" alt="00014_compare" src="https://github.com/user-attachments/assets/ca2108e6-7fee-42bb-866c-1b96c2726d91" />
+  <br>
+  <em>Figure 3: Ground-truth photo (left) and rasterized image (right) with the same bounding box on the LayoutB.</em>
+</p>
+
+
+
+
+
 
 
 ## References
