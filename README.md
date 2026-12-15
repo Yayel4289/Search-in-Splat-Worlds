@@ -124,7 +124,7 @@ The SfM points come from COLMAP and allow to build the first 3D Gaussians.
 <div id="refs" class="references csl-bib-body" data-entry-spacing="0">
 
 <div id="ref-Schonberger_2016_CVPR" class="csl-entry">
-<span class="csl-left-margin"></span><span class="csl-right-inline">J. L. Schönberger and J.-M. Frahm, “Structure-from-motion revisited,” in *proceedings of the IEEE conference on computer vision and pattern recognition (CVPR)*, 2016.</span>
+<span class="csl-left-margin"></span><span class="csl-right-inline">J. L. Schönberger and J.-M. Frahm, “Structure-from-motion revisited,” in <em>proceedings of the IEEE conference on computer vision and pattern recognition (CVPR)</em>, 2016.</span>
 </div>
 
 <div id="ref-kerbl20233dgaussiansplattingrealtime" class="csl-entry">
