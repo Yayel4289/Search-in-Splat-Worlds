@@ -117,7 +117,16 @@ The SfM points come from COLMAP and allow to build the first 3D Gaussians.
 #### Results
 
 ### 2D Annotations
-To qualitatively evaluate the rasterized images obtained from 3DGS, an additional step is performed. Each image in the `gt/` folder of the test set is annotated with a bounding box around the target whenever it is visible. Since a rendered image shares its camera pose and resolution with the corresponding ground-truth photograph, the same bounding box can be overlaid on the rasterized image. We then visually inspect whether the target is correctly reconstructed within the box. Furthermore, this step is required for the remainder of this project.
+To qualitatively evaluate the rasterized images obtained from 3DGS, an additional step is performed. Each image in the `gt/` folder of the test set is annotated with a bounding box around the target whenever it is visible. To this end, we used [X-AnyLabeling](https://github.com/CVHub520/X-AnyLabeling) that provides a sofware for annotating multimodal data. 
+
+Since a rendered image shares its camera pose and resolution with the corresponding ground-truth photograph, the same bounding box can be projected onto the rasterized image. We then visually inspect whether the target is correctly reconstructed within the box. Furthermore, this step is required for the remainder of this project.
+
+As shown in the following images, the target lies within the bounding box on the rasterized images as well. Thus suggests that the rasterized images are well reconstructed by the 3D Gaussians.
+
+<img width="912" height="837" alt="00017_compare" src="https://github.com/user-attachments/assets/1557d613-1ade-4d7b-bbd8-79cb6f393141" />
+
+<img width="912" height="837" alt="00014_compare" src="https://github.com/user-attachments/assets/ca2108e6-7fee-42bb-866c-1b96c2726d91" />
+
 
 ## References
 
