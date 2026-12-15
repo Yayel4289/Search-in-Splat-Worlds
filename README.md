@@ -137,7 +137,7 @@ As shown in the following images, the target lies within the bounding box on the
   <em>Ground-truth photo (left) and rasterized image (right) with the same bounding box on the LayoutA.</em>
 </p>
 
-</br></br>
+</br>
 
 <p align="center">
   <img width="912" height="837" alt="00014_compare" src="https://github.com/user-attachments/assets/ca2108e6-7fee-42bb-866c-1b96c2726d91" />
