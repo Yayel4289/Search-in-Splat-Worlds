@@ -1,10 +1,10 @@
 # To do
 
-- Rapport Unirare
+- Rapport Unirare - ok
 - Rapport Scan DDM
 - Rapport Fusion
 - Récupérer les métriques
 - Rapport Métriques
-- Illustrations
+- Illustrations - ok
 - Expliquer le code
 - Slide pour la présentation
