@@ -169,7 +169,9 @@ Our models are available at the path `"WP1/Training Outputs/3DGS outputs/v2/"` i
 https://github.com/user-attachments/assets/4dea96f8-352c-459c-ad14-f0531c38e470
 
 We can see here that the shapes become gradually clearer as the iterations pass. Also, notice how the number of Gaussians evolves during the training (on the top of the video):
-<img width="100%" alt="Gaussians evolution" src="https://github.com/user-attachments/assets/4d67959f-a563-4bb2-b427-5f1eefc4e122" />
+
+<img width="100%" alt="Gaussian number evolution" src="https://github.com/user-attachments/assets/cf488f15-6ffa-41aa-9ced-3789d1db7527" />
+
 The *Adaptive Density Control* from the [training pipeline](#training-pipeline) makes the number of Gaussian increase up to around $ 10^6 $ Gaussians at 15,000 iterations and then stops because of the feedback given by the combined loss.
 
 ### 2D Annotations
