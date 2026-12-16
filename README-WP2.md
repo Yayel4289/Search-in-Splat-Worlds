@@ -293,19 +293,30 @@ La carte fusionnée $S_\alpha$ évolue ainsi progressivement en fonction du para
 
 ## 5. Questions d'analyse
 
-Afin de conclure cette partie du projet, nous répondons aux deux questions de recherche posées au début de ce chapitre, en confrontant le comportement des modèles sur photographies réelles (*Ground Truth*) et sur rendus 3D Gaussian Splatting (3DGS).
+Afin de conclure cette partie du projet, nous répondons aux deux questions de recherche posées au début de ce chapitre, en confrontant le comportement des modèles sur photographies réelles (*Ground Truth*, GT) et sur rendus 3D Gaussian Splatting (3DGS, R) à travers l'ensemble des **103 vues de test** réparties sur les quatre configurations du jeu de données (**Layout A** et **Layout B**, chacun en conditions **TP** et **TA**).
+
+---
 
 ### 5.1. Est-ce que l'algorithme trouve la cible ?
 
-Pour répondre à cette première question, nous évaluons la capacité de localisation de la cible recherchée (un **clavier**) selon trois approches complémentaires : la recherche guidée *top-down* par trajectoires simulées (**ScanDDM**), la saillance purement visuelle *bottom-up* (**UniRare**), et la **fusion pondérée** $S_\alpha$ combinant ces deux sources d'information.
+Pour répondre à cette première question, nous évaluons la capacité de localisation des cibles recherchées (**clavier** dans le Layout A, **souris** dans le Layout B) selon trois approches complémentaires : la recherche guidée *top-down* par trajectoires simulées (**ScanDDM**), la saillance purement visuelle *bottom-up* (**UniRare**), et la **fusion pondérée** $S_\alpha$ combinant ces deux sources d'information.
 
 #### Protocole expérimental et définition des métriques
 
 ##### 1. Dispositif expérimental commun
 
-L'évaluation repose sur deux agencements distincts de la scène (*layouts*) comportant chacun environ vingt-cinq vues de test (26 vues pour le premier agencement, en résolution portrait $457 \times 838$ pixels). Le premier agencement reste épuré (environ 6 objets), tandis que le second est nettement plus encombré (une vingtaine d'objets), afin de tester également la robustesse des algorithmes en présence de nombreux distracteurs.
+L'évaluation couvre **quatre configurations** issues de deux agencements distincts de la scène (*layouts*) :
 
-Les photographies originales (*Ground Truth*, GT) et les rendus 3DGS sont soumis à un protocole strictement symétrique : pour chaque vue, ScanDDM simule **$N = 50$ observateurs virtuels** avec une graine aléatoire fixe identique entre les deux conditions. Un second tirage indépendant sur les photographies originales (*Noise Floor*) permet d'estimer la variabilité stochastique intrinsèque du modèle — c'est-à-dire la part d'aléatoire propre au processus de diffusion, par opposition à un comportement déterministe.
+| Configuration | Agencement | Cible recherchée | Résolution | Vues totales | Vues TP (cible visible) | Vues TA (sans cible) | Aire moyenne / médiane de la cible (min – max) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Layout A — TP** | Scène épurée (~6 objets) | Clavier (`keyboard`) | $457 \times 838$ | 26 | **16** | **10** | 10,02 % / 6,77 % (0,71 % – 30,19 %) |
+| **Layout A — TA** | Scène épurée (sans cible) | Clavier (`keyboard`) | $456 \times 834$ | 25 | **0** | **25** | — |
+| **Layout B — TP** | Scène encombrée (~20 objets) | Souris (`mouse`) | $456 \times 837$ | 26 | **14** | **12** | 0,93 % / 0,82 % (0,32 % – 2,89 %) |
+| **Layout B — TA** | Scène encombrée (sans cible) | Souris (`mouse`) | $456 \times 837$ | 26 | **0** | **26** | — |
+
+Le second agencement cumule ainsi **deux difficultés majeures** par rapport au premier : un encombrement visuel beaucoup plus élevé (environ vingt distracteurs) et une cible **près de 11 fois plus petite en surface apparente moyenne** (**0,93 %** contre **10,02 %** de l'image). Au total, l'évaluation porte sur **30 vues TP** (soit 1 500 trajectoires simulées par condition) et **73 vues TA** (22 vues hors-champ au sein des scènes TP et 51 vues issues des deux séquences TA dédiées).
+
+Les photographies originales (GT) et les rendus 3DGS (R) sont soumis à un protocole strictement symétrique : pour chaque vue, ScanDDM simule **$N = 50$ observateurs virtuels** avec une graine aléatoire fixe identique entre les deux conditions (`seed = 42`). Un second tirage indépendant sur les photographies originales (*Noise Floor*, `seed = 43`) estime la variabilité stochastique intrinsèque du modèle — c'est-à-dire la part d'aléatoire propre au processus de diffusion, par opposition à un comportement déterministe.
 
 ##### 2. Vues avec cible présente (*Target Present*, TP)
 
@@ -321,98 +332,167 @@ Les photographies originales (*Ground Truth*, GT) et les rendus 3DGS sont soumis
 
 - **Nombre de fixations et temps jusqu'à la cible :** pour chaque trajectoire qui atteint la cible, on relève le rang $k_{\text{hit}}$ de la première fixation gagnante ainsi que le temps cumulé avant détection, défini comme la somme des durées des fixations **précédant** ce *hit* ($0\,\text{s}$ si la cible est touchée dès $k = 1$). Ces deux indicateurs sont calculés **uniquement sur les trajectoires réussies** : attribuer une valeur arbitraire aux échecs mélangerait en effet deux phénomènes distincts (le taux d'échec, déjà mesuré par $TFP(10)$, et l'efficacité temporelle lorsque la cible est trouvée).
 
-- **Localisation sur les cartes de saillance (UniRare, $V_{TD}$ et fusion $S_\alpha$) :** les cartes continues issues d'UniRare ($S_{BU}$), du prior *top-down* de ScanDDM ($V_{TD}$) et de leur fusion pondérée $S_\alpha = (1-\alpha)\tilde{V}_{TD} + \alpha\tilde{S}_{BU}$ ($\alpha \in \{0 ; 0{,}25 ; 0{,}50 ; 0{,}75 ; 1\}$) sont évaluées sur la boîte stricte $B$ (et vérifiées avec $+15$ pixels) selon trois critères cohérents avec ceux de la section 2.3 :
+- **Localisation sur les cartes de saillance (UniRare, $V_{TD}$ et fusion $S_\alpha$) :** les cartes continues issues d'UniRare ($S_{BU}$), du prior *top-down* de ScanDDM ($V_{TD}$) et de leur fusion pondérée $S_\alpha = (1-\alpha)\tilde{V}_{TD} + \alpha\tilde{S}_{BU}$ ($\alpha \in \{0 ; 0{,}25 ; 0{,}50 ; 0{,}75 ; 1\}$) sont évaluées sur la boîte stricte $B$ (et vérifiées avec $+15$ pixels) selon quatre critères cohérents avec la section 2.3 :
   - **Part de masse dans la boîte (*Target mass*, $\text{Mass}_{\text{box}}$) :** fraction de l'énergie totale de la carte concentrée sur la cible,
     $$\text{Mass}_{\text{box}} = \frac{\sum_{(x,y) \in B} S(x,y)}{\sum_{\text{tous } (x,y)} S(x,y)}$$
-  - **Facteur d'enrichissement par rapport au hasard :** rapport $\text{Mass}_{\text{box}} / \text{Aire}_{\text{box}}$, où $\text{Aire}_{\text{box}}$ (*Box area fraction*) est la fraction de surface occupée par la boîte. Une valeur de $1\times$ correspond à une carte uniforme (niveau de chance) ; ce ratio permet de comparer équitablement des cibles de tailles très différentes.
+  - **Facteur d'enrichissement par rapport au hasard :** rapport $\text{Mass}_{\text{box}} / \text{Aire}_{\text{box}}$, où $\text{Aire}_{\text{box}}$ (*Box area fraction*) est la fraction de surface occupée par la boîte. Une valeur de $1\times$ correspond à une carte uniforme (niveau de chance) ; ce ratio est indispensable pour comparer équitablement le clavier du Layout A (10,0 %) et la souris du Layout B (0,93 %).
   - **Pic maximal dans la boîte (*Max-in-box* / *Peak hit*) :** indicateur binaire vérifiant si le maximum global $\arg\max_{(x,y)} S(x,y)$ tombe à l'intérieur de la boîte cible, moyenné sur l'ensemble des vues TP.
+  - **Couverture cible au seuil 0,5 (`Cov@0.5`) :** proportion de pixels de la boîte dont la saillance normalisée dans $[0, 1]$ atteint au moins $0{,}5$.
 
 ##### 3. Vues sans cible visible (*Target Absent*, TA)
 
 En l'absence de cible, la notion de *Target Hit* n'a plus lieu d'être : on évalue alors comment l'algorithme explore la scène et quelles régions attirent son attention.
 
-- **Entropie spatiale des fixations :** l'ensemble des fixations simulées (dans la limite des $K_{\max} = 10$ premières fixations) est projeté sur une grille spatiale fixe de **$16 \times 9$ cellules** ($M = 144$ cellules, choisie pour correspondre au ratio portrait $457 \times 838$ et obtenir des cellules quasi carrées). En notant $p_c$ la proportion de fixations tombant dans la cellule $c$, l'entropie de Shannon (en bits) et sa version normalisée dans $[0, 1]$ s'écrivent :
+- **Entropie spatiale des fixations :** l'ensemble des fixations simulées (dans la limite des $K_{\max} = 10$ premières fixations) est projeté sur une grille spatiale fixe de **$16 \times 9$ cellules** ($M = 144$ cellules, adaptée au ratio portrait des images afin d'obtenir des cellules quasi carrées). En notant $p_c$ la proportion de fixations tombant dans la cellule $c$, l'entropie de Shannon (en bits) et sa version normalisée dans $[0, 1]$ s'écrivent :
   $$H = -\sum_{c=1}^{M} p_c \log_2(p_c), \qquad H_{\text{norm}} = \frac{H}{\log_2(M)} \quad (\text{avec } \log_2(144) \approx 7{,}17\text{ bits})$$
   Une entropie **faible** révèle un verrouillage sur un petit nombre de faux positifs, tandis qu'une entropie **élevée** traduit une exploration large et dispersée de la scène.
-- **Biais central et zones attractrices (distracteurs) :** l'entropie est complétée par la distance moyenne au centre (normalisée par la demi-diagonale), la dispersion radiale (en pixels) et la part de fixations concentrée sur la cellule dominante (**hotspot principal**). La superposition visuelle des principaux hotspots entre photographies originales et rendus 3DGS permet enfin d'identifier les distracteurs visuels (objets sémantiquement proches ou artefacts de reconstruction 3DGS) qui piègent le modèle en l'absence de cible.
+- **Biais central et zones attractrices (distracteurs) :** l'entropie est complétée par la distance moyenne au centre (normalisée par la demi-diagonale), la dispersion radiale (en pixels) et la part de fixations concentrée sur la cellule dominante (**hotspot principal**).
 
 ---
 
-#### Résultats sur le premier agencement (Layout A — scène épurée)
+#### Résultats TP — Trajectoires simulées (ScanDDM : Layout A vs Layout B)
 
-Sur les **26 vues de test** du premier agencement, **16 vues** présentent le clavier de manière visible (la boîte englobante couvre en moyenne **10,0 %** de l'image, avec une médiane de **6,8 %**, allant de **0,7 %** à **30,2 %**) et **10 vues** ne contiennent pas de cible visible (objet hors champ ou masqué).
+Le tableau suivant synthétise les performances de recherche de ScanDDM sur les **16 vues TP du Layout A** (clavier), les **14 vues TP du Layout B** (souris) et l'ensemble agrégé des **30 vues TP** :
 
-##### 1. Trajectoires simulées (ScanDDM — vues TP)
+| Scène / Agrégat | Condition | Vues TP (trajectoires) | `TFP@1` | `TFP@2` | `TFP@10` | `TFP-AUC` | Fixations avant cible (moy. / méd.) | Temps avant cible (moy. / méd.) | Wilcoxon Rendu − GT (`AUC` / `TFP@10`) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Layout A (clavier)** | **Photos (GT)** | 16 (800) | 28,0 % | 75,5 % | **76,8 %** | **0,738** | 1,67 / 2,0 | 0,347 s / 0,258 s | — |
+| **Layout A (clavier)** | **Rendus 3DGS** | 16 (800) | 27,8 % | 74,1 % | **75,2 %** | **0,723** | 1,67 / 2,0 | 0,358 s / 0,265 s | $\Delta = 0{,}000$, $p = 0{,}496$ / $p = 0{,}180$ |
+| **Layout A (clavier)** | **Plancher de bruit** | 16 (800) | 28,1 % | 75,2 % | **76,6 %** | **0,735** | 1,68 / 2,0 | 0,370 s / 0,260 s | — |
+| **Layout B (souris)** | **Photos (GT)** | 14 (700) | 6,3 % | 23,4 % | **25,3 %** | **0,240** | 1,84 / 2,0 | 0,361 s / 0,308 s | — |
+| **Layout B (souris)** | **Rendus 3DGS** | 14 (700) | 5,7 % | 33,4 % | **41,0 %** | **0,379** | 2,10 / 2,0 | 0,512 s / 0,390 s | $\Delta = +0{,}010$, **$p = 0{,}028$** / **$p = 0{,}025$** |
+| **Layout B (souris)** | **Plancher de bruit** | 14 (700) | 6,6 % | 21,3 % | **24,0 %** | **0,227** | 1,84 / 2,0 | 0,381 s / 0,321 s | — |
+| **Total agrégé (A + B)** | **Photos (GT)** | 30 (1 500) | 17,9 % | 51,2 % | **52,7 %** | **0,505** | 1,71 / 2,0 | 0,350 s / 0,264 s | — |
+| **Total agrégé (A + B)** | **Rendus 3DGS** | 30 (1 500) | 17,5 % | 55,1 % | **59,3 %** | **0,563** | 1,81 / 2,0 | 0,407 s / 0,304 s | — |
+| **Total agrégé (A + B)** | **Plancher de bruit** | 30 (1 500) | 18,1 % | 50,1 % | **52,1 %** | **0,498** | 1,72 / 2,0 | 0,372 s / 0,284 s | — |
 
-| Condition | Réussite à 1 fixation (`TFP@1`) | Réussite en $\le 10$ fixations (`TFP@10`) | Aire normalisée (`TFP-AUC`) | Fixations avant cible (moy. / méd.) | Temps avant cible (moy. / méd.) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Photographies originales (GT)** | 28,0 % | **76,8 %** | **0,738** | 1,67 / 2,0 | 0,347 s / 0,258 s |
-| **Rendus 3DGS** | 27,8 % | **75,2 %** | **0,723** | 1,67 / 2,0 | 0,358 s / 0,265 s |
-| **Plancher de bruit (GT, 2e tirage)** | 28,1 % | **76,6 %** | **0,735** | 1,68 / 2,0 | 0,370 s / 0,260 s |
+##### 1. Layout A (scène épurée, cible « clavier ») : localisation rapide et très fiable dès que la cible est lisible
 
-- **Une détection rapide sur la majorité des vues :** dès la première fixation, un peu plus d'un quart des trajectoires touchent déjà le clavier (notamment sur les 3 vues en gros plan où l'objet est centré, qui atteignent 100 % dès $k = 1$). Dès la deuxième fixation, la probabilité de détection bondit à **75,5 %** sur photographies et **74,1 %** sur rendus, pour plafonner à **76,8 %** (GT) et **75,2 %** (rendus) au bout de 10 fixations. Lorsque la cible est trouvée, elle l'est en moyenne en **1,67 fixation** (médiane de 2 fixations, soit environ **0,26 s**).
-- **Un comportement fortement binaire gouverné par la taille de la cible :** sur photographies originales, l'algorithme localise la cible dans **13 vues sur 16** (~81,3 %) : **12 vues** (où le clavier occupe au moins **2,9 %** de l'image) atteignent **100 %** de réussite, **1 vue** intermédiaire (cible à **1,9 %**) obtient une détection partielle (**28 %** sur GT, **26 %** sur rendus), et **3 vues** échouent totalement (**0 %**). Ces trois échecs complets correspondent systématiquement aux cibles les plus petites ou prises sous un angle rasant (entre **0,7 %** et **1,3 %** de la surface de l'image), traduisant une limite intrinsèque du prior visuel CLIPSeg plutôt qu'un défaut du rendu.
-- **Stabilité entre photographies et rendus 3DGS :** les tests appariés de Wilcoxon vue par vue ne révèlent aucune dégradation globale statistiquement significative entre photographies et rendus, ni sur l'aire normalisée ($\Delta$ médian $= 0{,}000$, $p = 0{,}496$), ni sur le taux de réussite final ($\Delta$ médian $= 0{,}000$, $p = 0{,}180$). Le léger recul moyen sur rendus (−1,5 point de pourcentage sur `TFP@10`) provient presque entièrement d'une seule vue (cible couvrant 4,6 % de l'image) dont le taux de détection passe de **100 % à 78 %**.
-- **Robustesse au choix de la marge :** en faisant varier la tolérance fovéale de **5 à 30 pixels**, l'aire normalisée évolue régulièrement de **0,725 à 0,764** sur photographies et de **0,711 à 0,752** sur rendus (avec un écart Rendu − GT constant entre $-0{,}012$ et $-0{,}017$), confirmant que le choix de 15 pixels n'introduit pas de biais artificiel.
+- **Dynamique rapide :** un peu plus d'un quart des trajectoires touchent déjà le clavier dès la 1re fixation (sur les vues en gros plan où l'objet est centré), puis la détection bondit dès la 2e fixation (**75,5 %** sur GT, **74,1 %** sur rendus) pour culminer à **76,8 %** (GT) et **75,2 %** (rendus) en 10 fixations. Sur les essais réussis, la cible est trouvée en moyenne en **1,67 fixation** (médiane de 2 fixations, soit **~0,26 s**).
+- **Seuil net de taille apparente :** sur photographies, **12 vues sur 16** (toutes celles où le clavier couvre au moins **2,9 %** de l'image) atteignent **100 %** de réussite, **1 vue** intermédiaire (cible à **1,9 %**) reste partielle (**28 %** sur GT, **26 %** sur rendus), et **3 vues** échouent totalement (**0 %**). Ces trois échecs correspondent systématiquement aux plus petites boîtes (entre **0,71 %** et **1,28 %** de l'image, sous angle rasant), traduisant une limite intrinsèque de CLIPSeg.
+- **Équivalence GT vs rendus et robustesse à la marge :** les tests appariés de Wilcoxon ne montrent aucune dégradation significative liée au 3DGS ($p = 0{,}496$ sur l'AUC, $p = 0{,}180$ sur `TFP@10`). L'écart moyen (−1,5 point) vient presque d'une seule vue (cible à 4,6 %) qui passe de **100 % à 78 %**. En faisant varier la marge de **5 à 30 pixels**, `TFP-AUC` évolue très régulièrement de **0,725 à 0,764** (GT) et de **0,711 à 0,752** (rendus).
 
-##### 2. Cartes de saillance (UniRare, prior *top-down* et fusion $S_\alpha$)
+##### 2. Layout B (scène encombrée, cible « souris ») : forte chute liée à la petite taille et à l'encombrement, avec un effet inattendu du rendu 3DGS
 
-Pour une boîte cible occupant en moyenne **10,0 %** de l'image (niveau attendu au hasard), la comparaison des cartes montre le rôle déterminant du guidage sémantique :
+- **Chute drastique des performances absolues :** dans la scène encombrée, la souris ne couvre en moyenne que **0,93 %** de l'image (toutes les boîtes sauf une restent sous 1,3 %, soit précisément la zone de taille qui faisait déjà échouer le Layout A). Le taux final `TFP@10` recule ainsi à **25,3 %** sur photographies originales (**51,5 points** de moins que sur le Layout A, `AUC = 0,240`) et **41,0 %** sur rendus 3DGS (`AUC = 0,379`). La détection dès la première fixation devient rare (**6,3 %** sur GT, **5,7 %** sur rendus), et même lorsque la souris est atteinte, elle demande un peu plus d'exploration (**1,84** à **2,10** fixations ; **0,361 s** à **0,512 s**).
+- **Un profil fragmenté :** contrairement au Layout A très binaire, les performances sur le Layout B sont beaucoup plus dispersées : sur GT, seule **1 vue sur 14** atteint 100 %, **6 vues** obtiennent une détection partielle et **7 vues** échouent totalement (0 %). Sur rendus 3DGS, **3 vues sur 14** atteignent 100 %, **6 vues** sont partielles et **5 vues** restent à 0 %.
+- **Hausse statistiquement significative sur rendus 3DGS :** contrairement au Layout A, les rendus 3DGS obtiennent ici un score significativement plus élevé que les photos réelles (`+15,7` points sur `TFP@10`, Wilcoxon $p = 0{,}025$ ; `+0,139` sur l'AUC, $p = 0{,}028$, avec jusqu'à `+80` points sur la vue la plus favorable pour une cible à 0,96 % de l'image). Ce résultat ne signifie pas que la souris est physiquement mieux reconstruite en 3DGS, mais illustre la **sensibilité non linéaire de CLIPSeg en régime limite** : dans une scène très encombrée, le léger lissage des textures haute fréquence d'arrière-plan par le 3DGS réduit ponctuellement la réponse de distracteurs voisins, ce qui renforce la masse relative sur la souris (**11,2 % $\rightarrow$ 16,0 %**) et suffit à faire franchir le seuil de décision Drift-Diffusion sur plusieurs vues. Là encore, la sensibilité à la marge (`5 → 30 px`) confirme la stabilité du constat (`TFP-AUC` : **0,217 $\rightarrow$ 0,278** sur GT contre **0,350 $\rightarrow$ 0,419** sur rendus).
 
-| Modèle / Pondération | Masse dans la boîte (`GT` / `Rendus`) | Enrichissement vs hasard (`GT` / `Rendus`) | Pic maximal dans la boîte (`GT` / `Rendus`) |
-| :--- | :---: | :---: | :---: |
-| **Prior *top-down* seul (ScanDDM, $\alpha = 0$)** | **71,7 %** / **69,1 %** | 11,4× / 8,8× | **81,2 %** (13/16) / **68,8 %** (11/16) |
-| **Fusion dominante *top-down* ($\alpha = 0{,}25$)** | 37,9 % / 36,8 % | 4,6× / 3,9× | **81,2 %** / **68,8 %** |
-| **Fusion équilibrée ($\alpha = 0{,}50$)** | 26,0 % / 25,5 % | 2,9× / 2,6× | **75,0 %** (81,2 % avec marge) / **68,8 %** |
-| **Fusion dominante *bottom-up* ($\alpha = 0{,}75$)** | 19,5 % / 19,3 % | 2,0× / 1,9× | 31,2 % / 25,0 % |
-| **Saillance *bottom-up* seule (UniRare, $\alpha = 1$)** | 15,3 % / 15,2 % | 1,6× / 1,5× | **12,5 %** (2/16) / **12,5 %** (2/16) |
+---
 
-- **Efficacité du guidage *top-down* :** le prior $V_{TD}$ seul concentre en moyenne **71,7 %** de sa masse sur la cible (médiane à **93,5 %**, soit plus de 11 fois le hasard) et place son pic maximal dans la boîte dans **13 vues sur 16** sur photographies (**11 sur 16** sur rendus, les deux bascules correspondant à la vue partiellement dégradée et à la cible la plus minuscule de 0,7 %).
-- **Insuffisance du *bottom-up* pur :** sans information sur l'objet recherché, les quatre variantes d'UniRare testées (TempSal, TranSalNetDense, TranSalNetRes et Unisal) ne concentrent que **13,8 % à 17,4 %** de leur masse sur le clavier et n'y placent leur pic maximal que dans **1 à 2 vues sur 16** (6,2 % à 12,5 %). En contrepartie, leurs cartes restent pratiquement invariantes entre photographies et rendus (corrélation médiane de **0,995**).
-- **Intérêt d'une fusion modérée :** jusqu'à $\alpha = 0{,}50$, la fusion préserve l'essentiel de la localisation du pic cible tout en profitant de la stabilité d'UniRare ; au-delà ($\alpha = 0{,}75$), le signal *bottom-up* dilue la cible et fait chuter la localisation.
+#### Résultats TP — Cartes de saillance (UniRare, prior *top-down* et fusion $S_\alpha$)
 
-##### 3. Comportement en l'absence de cible (vues TA)
+| Layout (aire moyenne cible) | Modèle / Pondération | $\text{Mass}_{\text{box}}$ moy. (`GT` / `R`) | Enrichissement vs hasard (`GT` / `R`) | `Max-in-box` strict (`GT` / `R`) | `Max-in-box` $+15$ px (`GT` / `R`) | `Cov@0.5` (`GT` / `R`) |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: |
+| **Layout A** (10,02 %) | **Prior *top-down* seul ($\alpha = 0$)** | **71,7 %** / **69,1 %** | **11,39×** / **8,82×** | **81,2 %** / **68,8 %** | 81,2 % / 68,8 % | 33,3 % / 25,7 % |
+| **Layout A** | **Fusion $\alpha = 0{,}25$** | 37,9 % / 36,8 % | 4,55× / 3,86× | **81,2 %** / **68,8 %** | 81,2 % / 68,8 % | 35,7 % / 27,5 % |
+| **Layout A** | **Fusion $\alpha = 0{,}50$** | 26,0 % / 25,5 % | 2,87× / 2,58× | **75,0 %** / **68,8 %** | 81,2 % / 68,8 % | 39,8 % / 33,1 % |
+| **Layout A** | **Fusion $\alpha = 0{,}75$** | 19,5 % / 19,3 % | 2,05× / 1,94× | 31,2 % / 25,0 % | 31,2 % / 25,0 % | 23,5 % / 18,2 % |
+| **Layout A** | **UniRare TempSal ($\alpha = 1$)** | 15,3 % / 15,2 % | 1,56× / 1,54× | 12,5 % / 12,5 % | 12,5 % / 12,5 % | 10,5 % / 10,5 % |
+| **Layout A** | *UniRare — TranSalNetDense / Res / Unisal* | 14,0–17,4 % / 13,8–17,3 % | 1,57–1,88× / 1,52–1,88× | 6,2–12,5 % / 12,5 % | 6,2–12,5 % / 12,5 % | 2,2–11,4 % / 3,0–10,7 % |
+| **Layout B** (0,93 %) | **Prior *top-down* seul ($\alpha = 0$)** | **11,2 %** / **16,0 %** | **9,31×** / **14,06×** | **21,4 %** / **21,4 %** | 21,4 % / 21,4 % | 23,2 % / 27,4 % |
+| **Layout B** | **Fusion $\alpha = 0{,}25$** | 4,7 % / 5,5 % | 4,28× / 5,00× | **21,4 %** / **21,4 %** | 21,4 % / 21,4 % | 23,8 % / 33,6 % |
+| **Layout B** | **Fusion $\alpha = 0{,}50$** | 3,2 % / 3,5 % | 3,17× / 3,43× | 14,3 % / **21,4 %** | 14,3 % / 21,4 % | 32,7 % / 42,8 % |
+| **Layout B** | **Fusion $\alpha = 0{,}75$** | 2,6 % / 2,7 % | 2,67× / 2,77× | 14,3 % / **21,4 %** | 21,4 % / 28,6 % | 45,7 % / 48,1 % |
+| **Layout B** | **UniRare TempSal ($\alpha = 1$)** | 2,2 % / 2,2 % | 2,39× / 2,41× | **0,0 %** / **0,0 %** | 7,1 % / 7,1 % | 32,7 % / 34,1 % |
+| **Layout B** | *UniRare — TranSalNetDense / Res / Unisal* | 2,1–3,0 % / 2,0–3,0 % | 2,47–3,46× / 2,43–3,44× | 0,0–7,1 % / 7,1–14,3 % | 0,0–14,3 % / 7,1–14,3 % | 14,1–43,2 % / 13,2–41,0 % |
 
-Sur les **10 vues où le clavier est absent du champ**, ScanDDM ne bascule pas vers une exploration uniforme de la scène :
+- **Rôle décisif du guidage *top-down* sur les deux layouts :** même si la masse brute sur le Layout B paraît faible (**11,2 %** sur GT, **16,0 %** sur rendus) à cause de la taille minuscule de la souris (0,93 %), son **facteur d'enrichissement reste du même ordre que sur le Layout A** (**9,31×** à **14,06×** le hasard, contre **8,82×** à **11,39×** sur le clavier). CLIPSeg repère donc bien un signal sur la souris, mais trop faible face aux nombreux distracteurs pour placer le pic global dans la boîte dans plus de **3 vues sur 14** (21,4 %, contre 13/16 = 81,2 % sur le Layout A).
+- **Insuffisance du *bottom-up* pur (UniRare) :** sans connaissance du prompt, aucun des quatre modèles UniRare ne localise la cible de manière fiable — le taux *Max-in-box* strict plafonne à **6,2 %–12,5 %** sur le Layout A et tombe à **0 %–14,3 %** sur le Layout B (`0 %` pour le modèle de fusion `TempSal`), bien que la souris bénéficie d'un léger contraste local (`Cov@0.5` jusqu'à 43,2 % pour `TranSalNetDense`).
+- **Compromis de la fusion $S_\alpha$ :** une pondération modérée ($\alpha \in [0{,}25 ; 0{,}50]$) conserve le taux *Max-in-box* du guidage *top-down* sur les deux layouts tout en améliorant la couverture cible (`Cov@0.5` passe de 33,3 % à 39,8 % sur Layout A GT, et de 23,2 % à 32,7 % sur Layout B GT à $\alpha = 0{,}50$). Sur le Layout B, lorsque le signal *top-down* est fragile, un poids *bottom-up* jusqu'à $\alpha = 0{,}75$ n'effondre même pas le pic cible (contrairement au Layout A où `Max-in-box` chute dès $\alpha = 0{,}75$).
 
-| Condition | Entropie médiane (bits) | Entropie normalisée médiane ($H_{\text{norm}}$) | Distance moyenne au centre | Dispersion radiale moyenne | Part du hotspot principal |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Photographies originales (GT)** | 2,25 | **0,313** | 0,331 | 65,1 px | **49,5 %** |
-| **Rendus 3DGS** | 2,21 | **0,309** | 0,259 | 55,6 px | **51,0 %** |
-| **Plancher de bruit (GT, 2e tirage)** | 2,22 | **0,309** | 0,332 | 66,4 px | **48,2 %** |
+---
 
-- **Focalisation sur des faux positifs :** l'entropie reste faible (~31 % de l'entropie maximale) et **environ la moitié des fixations** se concentrent sur une seule cellule de la grille (**49,5 %** sur GT, **51,0 %** sur rendus). Sans cible réelle, CLIPSeg active malgré tout quelques zones distractrices sur lesquelles le modèle de diffusion se verrouille.
-- **Sensibilité accrue de CLIPSeg sans cible :** aucun biais directionnel significatif n'apparaît entre rendus et photographies ($\Delta H_{\text{norm}}$ médian $= +0{,}0072$, Wilcoxon $p = 0{,}922$), et l'écart absolu médian (**0,0242**) reste statistiquement proche du plancher de bruit (**0,0145**, $p = 0{,}106$). Néanmoins, la corrélation médiane entre cartes $V_{TD}$ sur photographies et sur rendus chute de **0,997** sur les vues avec cible à **0,916** sur les vues sans cible, et les fixations sur rendus apparaissent légèrement plus resserrées vers le centre.
+#### Résultats TA — Comportement en l'absence de cible (vues hors-champ et scènes TA dédiées)
 
-#### Résultats sur le second agencement (Layout B — scène encombrée) et scènes TA dédiées
+L'évaluation porte à la fois sur les **vues sans cible visible** des séquences TP et sur les **deux séquences TA dédiées** (73 vues TA au total) :
 
-> *[À compléter après exécution du second agencement (~20 objets) et des deux séquences dédiées sans cible : taux `TFP@10` et `TFP-AUC` (GT vs Rendus), masse et taux `Max-in-box` pour ScanDDM/UniRare/Fusion, entropie TA dédiée, et comparaison directe de l'impact des distracteurs entre le premier et le second agencement.]*
+| Scène | Type TA | Condition | Vues TA | Entropie $H$ méd. (bits) | $H_{\text{norm}}$ méd. | Dist. au centre | Disp. radiale (px) | Hotspot `#1` | Wilcoxon $\Delta H_{\text{norm}}$ (R − GT) | $|\Delta H_{\text{norm}}|$ R vs Noise Floor (*p*) |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Layout A — TP** | Vues hors-champ | `gt` / `renders` (`NF`) | 10 | 2,25 / 2,21 (2,22) | **0,313** / **0,309** (0,309) | 0,331 / 0,259 | 65,1 / 55,6 | **49,5 %** / **51,0 %** | $+0{,}0072$ ($p = 0{,}922$) | 0,0242 vs 0,0145 ($p = 0{,}106$) |
+| **Layout A — TA** | Scène TA dédiée | `gt` / `renders` (`NF`) | 25 | 2,20 / 2,15 (2,23) | **0,307** / **0,299** (0,311) | 0,358 / 0,349 | 74,1 / 76,7 | **49,5 %** / **48,9 %** | $-0{,}0054$ ($p = 0{,}771$) | 0,0296 vs 0,0116 (**$p = 0{,}0003$**) |
+| **Layout B — TP** | Vues hors-champ | `gt` / `renders` (`NF`) | 12 | 2,32 / 2,35 (2,32) | **0,323** / **0,328** (0,324) | 0,400 / 0,387 | 84,6 / 82,1 | **46,9 %** / **46,4 %** | $+0{,}0039$ ($p = 0{,}470$) | 0,0122 vs 0,0089 ($p = 0{,}129$) |
+| **Layout B — TA** | Scène TA dédiée | `gt` / `renders` (`NF`) | 26 | 2,33 / 2,61 (2,35) | **0,324** / **0,364** (0,328) | 0,304 / 0,319 | 67,4 / 75,2 | **48,7 %** / **42,9 %** | $+0{,}0109$ ($p = 0{,}075$) | 0,0189 vs 0,0085 (**$p = 0{,}0007$**) |
+
+- **Verrouillage persistant sur des faux positifs :** dans toutes les conditions TA — y compris les deux séquences dédiées sans cible — ScanDDM ne bascule jamais vers une exploration uniforme. L'entropie reste basse ($H_{\text{norm}} \in [0{,}30 ; 0{,}36]$, soit moins de 37 % du maximum théorique) et **43 % à 51 % des fixations** se concentrent sur une seule cellule de la grille.
+- **Cohérence entre vues hors-champ et scènes TA dédiées :** les métriques mesurées sur les vues sans cible des scènes TP reproduisent fidèlement celles des scènes TA dédiées correspondantes. Le Layout B encombré affiche une entropie légèrement plus élevée ($H_{\text{norm}} \approx 0{,}32\text{--}0{,}36$ contre $\approx 0{,}30\text{--}0{,}31$ sur le Layout A) et un hotspot principal un peu moins dominant, car les nombreux objets sur la table créent plusieurs faux positifs concurrents.
+- **Absence de biais directionnel, mais dispersion réelle liée aux cartes $V_{TD}$ :** aucune scène TA ne montre de décalage systématique de l'entropie entre photos et rendus ($p \ge 0{,}075$). En revanche, sur les deux grandes scènes TA dédiées ($n = 25$ et $n = 26$), l'amplitude absolue $|\Delta H_{\text{norm}}|$ entre rendus et photos dépasse significativement la variabilité interne du *Noise Floor* ($p = 0{,}0003$ sur Layout A ; $p = 0{,}0007$ sur Layout B), et s'explique directement par la dégradation ponctuelle des cartes $V_{TD}$ (corrélation de Spearman négative significative entre `CC(V_TD)` et $|\Delta H_{\text{norm}}|$ : $\rho = -0{,}485$, $p = 0{,}014$ sur Layout A TA ; $\rho = -0{,}508$, $p = 0{,}008$ sur Layout B TA).
 
 #### Synthèse pour la question 1
 
-Sur le premier agencement, **ScanDDM parvient effectivement à localiser la cible dès lors que sa taille apparente reste suffisante** (**76,8 %** de réussite sur photographies et **75,2 %** sur rendus en au plus 10 fixations, avec **100 %** de réussite sur toutes les vues GT où le clavier couvre au moins 2,9 % de l'image), et sans dégradation globale significative liée au rendu 3DGS ($p = 0{,}496$). À l'inverse, **UniRare seul ne permet pas de localiser la cible** (pic maximal sur le clavier dans seulement 12,5 % des vues), confirmant le rôle essentiel du guidage *top-down*, tandis qu'une fusion modérée ($\alpha \in [0{,}25 ; 0{,}50]$) conserve la localisation tout en stabilisant les cartes. Les principales limites observées proviennent intrinsèquement du module **CLIPSeg** — échecs complets sur les très petites cibles rasantes et faux positifs très focalisés en l'absence de cible — bien plus que des artefacts de reconstruction 3DGS.
+Sur l'ensemble des 30 vues TP des deux layouts, ScanDDM atteint **`TFP@10` = 52,7 %** (`AUC = 0,505`) sur photographies et **59,3 %** (`AUC = 0,563`) sur rendus 3DGS, mais cette moyenne masque un **contraste majeur dicté par la taille apparente de la cible et l'encombrement de la scène**. Lorsque la cible reste visuellement lisible (**Layout A**, clavier couvrant en moyenne 10,0 % de l'image), **ScanDDM la localise efficacement et rapidement** (**76,8 %** sur GT, **75,2 %** sur rendus, 100 % sur toutes les vues où la cible dépasse 2,9 %). En revanche, face à une **petite cible dans un environnement encombré** (**Layout B**, souris couvrant 0,93 % parmi une vingtaine d'objets), le taux de réussite tombe à **25,3 %** sur photos (**41,0 %** sur rendus). Dans les deux agencements, **UniRare seul ne permet pas de localiser la cible** (`Max-in-box` $\le 14{,}3\,\%$), confirmant le rôle indispensable du guidage *top-down*, tandis qu'une fusion modérée ($\alpha \in [0{,}25 ; 0{,}50]$) conserve la localisation tout en stabilisant les cartes. En l'absence de cible (73 vues TA), ScanDDM reste verrouillé sur quelques distracteurs (~43 % à 51 % des fixations sur un seul hotspot). Les limites fondamentales de localisation proviennent donc avant tout du module **CLIPSeg** (cibles trop petites, distracteurs sémantiques et faux positifs en TA).
 
 ---
 
 ### 5.2. Est-ce que l'algorithme agit de la même manière entre les images (GT) et les rendus (R) ?
 
-Pour répondre à cette seconde question de manière symétrique entre **UniRare** et **ScanDDM**, nous confrontons directement les cartes d'attention (`CC`, `SIM`, `KL`) ainsi que les comportements de recherche appariés vue par vue entre photographies réelles (GT) et rendus 3DGS (R), en prenant le **plancher de bruit** (*Noise Floor*) comme référence de variabilité interne.
+Pour répondre à cette seconde question de manière symétrique entre **UniRare** et **ScanDDM** sur les **103 paires de vues `(GT, Rendu)`**, nous croisons quatre niveaux d'analyse : (1) la qualité physique des rendus 3DGS (`PSNR`, `SSIM`), (2) la fidélité des cartes d'attention (`CC`, `SIM`, `KL`) pour les quatre architectures UniRare, ScanDDM et la fusion $S_\alpha$, (3) la similarité comportementale directe des trajectoires ScanDDM comparée au **plancher de bruit** (*Noise Floor*), et (4) les corrélations entre qualité de reconstruction et divergences algorithmiques.
 
-#### 1. Cohérence des cartes d'attention (GT vs Rendus)
+#### 1. Qualité physique des rendus 3DGS et cohérence des cartes d'attention
 
-- **UniRare (*bottom-up*) — invariance quasi totale :** sur les quatre architectures évaluées, les cartes de saillance produites sur les rendus 3DGS restent très proches de celles obtenues sur photographies originales. Sur le premier agencement (modèle de référence `TempSal/saliency_Itti`), la corrélation linéaire `CC` atteint une médiane de **0,995** sur l'ensemble des 26 vues (minimum à **0,987**), aussi bien en présence qu'en l'absence de cible. Entre architectures, **TempSal**, **TranSalNetDense** et **TranSalNetRes** offrent une cohérence GT/R supérieure à celle d'**UNISAL**.
-- **ScanDDM (*top-down*) — fidélité élevée en TP, plus vulnérable en TA :** sur le premier agencement, la corrélation médiane `CC` entre cartes $V_{TD}$ atteint **0,969** globalement, mais présente un fort contraste selon la visibilité de la cible : elle culmine à **0,997** sur les 16 vues avec cible présente, puis redescend à **0,916** sur les 10 vues sans cible (avec quatre vues sous 0,75 et un minimum à **0,171**). En l'absence d'objet correspondant clairement au prompt, CLIPSeg réagit davantage aux légères variations de texture ou de flou du rendu 3DGS.
-- **Fusion pondérée ($S_\alpha$) :** l'introduction d'une composante *bottom-up* ($\alpha \in [0{,}25 ; 0{,}50]$) amortit ces écarts ponctuels de CLIPSeg sur les vues difficiles tout en préservant l'essentiel de la localisation de la cible.
+Les quatre scènes bénéficient d'une reconstruction 3DGS globalement très fidèle, avec un PSNR médian compris entre **30,80 dB** et **32,42 dB** et un SSIM médian entre **0,947** et **0,954** (légèrement plus bas sur le Layout B TP en raison de sa densité d'objets) :
 
-#### 2. Équivalence comportementale sur les trajectoires et comparaison au plancher de bruit
+| Scène (vues) | Qualité 3DGS : `PSNR` méd. / `SSIM` méd. | ScanDDM $V_{TD}$ ($\alpha = 0$) : `CC` méd. (`min`, `< 0,75`) | `KL` méd. (`max`) | Fusion ($\alpha = 0{,}50$) : `CC` méd. (`min`) | UniRare `TempSal` ($\alpha = 1$) : `CC` méd. (`min`) | `SIM` méd. ($\alpha = 1$) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Layout A — TP** (26) | **32,42 dB** / **0,953** | 0,969 (0,171 ; 5 vues) | 0,076 (2,75) | **0,986** (0,869) | **0,995** (0,987) | 0,963 |
+| **Layout A — TA** (25) | **32,07 dB** / **0,953** | 0,870 (−0,028 ; 5 vues) | 0,241 (17,96) | **0,971** (0,799) | **0,994** (0,972) | 0,961 |
+| **Layout B — TP** (26) | **30,80 dB** / **0,947** | 0,964 (0,106 ; 6 vues) | 0,111 (10,61) | **0,985** (0,830) | **0,996** (0,961) | 0,967 |
+| **Layout B — TA** (26) | **32,28 dB** / **0,954** | 0,959 (−0,032 ; 3 vues) | 0,098 (5,95) | **0,985** (0,825) | **0,994** (0,944) | 0,967 |
 
-- **En présence de la cible (TP) :** les tests appariés de Wilcoxon entre GT et rendus confirment l'absence de dégradation globale significative sur `TFP-AUC` ($p = 0{,}496$) comme sur `TFP@10` ($p = 0{,}180$), et la dynamique sur essais réussis reste identique (1,67 fixation ; 0,358 s contre 0,347 s, soit un écart inférieur à la variabilité interne du plancher de bruit à 0,370 s). Les écarts se concentrent sur **deux vues seulement** : une vue où `TFP@10` passe de 100 % à 78 % et où le pic $V_{TD}$ sort de la boîte, ainsi que la vue à la cible la plus minuscule (0,7 % de l'image, déjà non détectée en *scanpaths* sur GT) où le pic $V_{TD}$ bascule également hors boîte (expliquant le passage de *Max-in-box* de 81,2 % à 68,8 %).
-- **En l'absence de cible (TA) :** le test de Wilcoxon ne révèle aucun biais directionnel sur l'entropie spatiale ($\Delta H_{\text{norm}}$ médian $= +0{,}0072$, $p = 0{,}922$). En valeur absolue, l'écart médian entre rendus et GT (**0,0242**) reste statistiquement proche de la variabilité stochastique interne de ScanDDM mesurée par le plancher de bruit (**0,0145**, $p = 0{,}106$). On observe uniquement un léger recentrage moyen des fixations sur rendus (distance au centre de **0,259** contre **0,331** ; dispersion radiale de **55,6 px** contre **65,1 px**).
+##### Comparaison des quatre architectures UniRare (*bottom-up*)
 
-#### 3. Extension au second agencement (Layout B) et métriques complémentaires
+Sur l'ensemble des quatre scènes (103 paires GT/Rendu), les quatre modèles hôtes UniRare (`saliency_Itti`) affichent une invariance remarquable face aux rendus 3DGS, avec une hiérarchie parfaitement stable d'une scène à l'autre :
 
-> *[À compléter après exécution du Layout B et des scènes TA dédiées : tableau consolidé `CC`/`SIM`/`KL` par layout et par modèle UniRare/ScanDDM/Fusion, comparaison de l'écart GT vs Rendus en scène encombrée (~20 objets), et éventuelle corrélation de Spearman avec PSNR/LPIPS ou similarité de trajectoires MultiMatch.]*
+| Modèle UniRare (`saliency_Itti`) | `CC` médian (plage sur 4 scènes) | `CC` moyen global | `CC` min observé | `SIM` médian (plage) | `KL` médian (plage) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **TempSal** *(référence fusion)* | **0,994 – 0,995** | **0,992** | 0,944 | **0,961 – 0,967** | **0,006 – 0,010** |
+| **TranSalNetRes** | **0,993 – 0,994** | **0,991** | 0,926 | **0,960 – 0,966** | **0,006 – 0,009** |
+| **TranSalNetDense** | **0,991 – 0,992** | **0,988** | 0,870 | **0,959 – 0,961** | **0,006 – 0,008** |
+| **UNISAL** | 0,987 – 0,989 | 0,984 | 0,818 | 0,946 – 0,955 | 0,011 – 0,014 |
+
+Ces mesures confirment quantitativement sur les deux layouts le constat de la section 2.3 : **TempSal**, **TranSalNetRes** et **TranSalNetDense** sont quasi insensibles au passage photo $\rightarrow$ rendu 3DGS, tandis qu'**UNISAL** reste bon mais systématiquement légèrement en retrait (corrélation plus basse, dispersion plus élevée et divergence `KL` environ deux fois plus forte).
+
+##### Sensibilité conditionnelle de ScanDDM ($V_{TD}$) et effet stabilisateur de la fusion
+
+- **Contraste selon la lisibilité de la cible :** sur le Layout A, `CC(V_TD)` passe de **0,997** sur les 16 vues où le clavier est visible à **0,916** sur les 10 vues hors-champ et **0,870** sur la scène TA dédiée. Sur le Layout B (où la souris est minuscule et difficile à distinguer des distracteurs), le schéma s'inverse : ce sont les **14 vues TP** qui présentent la plus forte instabilité (`CC(V_TD)` médian = **0,943**, dont 5 vues sous 0,75 et un minimum à 0,106), tandis que les vues TA restent autour de **0,959–0,976**. En d'autres termes, CLIPSeg devient sensible aux subtilités du rendu 3DGS **dès que son signal sémantique est ambigu** — soit parce que la cible est absente, soit parce qu'elle est trop petite dans une scène encombrée.
+- **Régularisation par la fusion $S_\alpha$ :** alors que $V_{TD}$ seul compte 19 vues sur 103 sous le seuil `CC < 0,75` (avec des valeurs négatives jusqu'à $-0{,}032$ et des `KL` jusqu'à 17,96), **la fusion équilibrée ($\alpha = 0{,}50$) élimine totalement les décrochages sévères** : **0 vue sur 103** ne descend sous `0,75` (`CC` minimal compris entre **0,799** et **0,869**, `KL` médian $\le 0{,}020$).
+
+#### 2. Similarité comportementale directe des trajectoires ScanDDM face au *Noise Floor*
+
+Pour vérifier si les écarts sur $V_{TD}$ modifient concrètement les trajectoires oculaires au-delà de la variabilité aléatoire interne de ScanDDM, nous comparons pour chaque vue la densité spatiale des fixations entre **`GT vs Rendus`** et celle entre deux tirages sur les mêmes photographies (**`GT vs Noise Floor`**) :
+
+| Scène | Sous-ensemble (vues) | Corrélation densité `FixGrid CC` (`Rendu` / `NF`, *p*) | Recouvrement `FixGrid SIM` (`Rendu` / `NF`, *p*) | Accord `Hotspot #1` (`Rendu` / `NF`) | Décalage centroïde méd. (`Rendu` / `NF`, *p*) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Layout A — TP** | **Vues TP** (16) | **0,995** / 0,997 ($p = 0{,}051$) | **0,949** / 0,961 ($p = 0{,}034$) | 62,5 % / 81,2 % | **4,8 px** / 3,0 px ($p = 0{,}051$) |
+| **Layout A — TP** | **Vues TA** (10) | 0,966 / 0,998 ($p = 0{,}010$) | 0,860 / 0,962 ($p = 0{,}010$) | 50,0 % / 100,0 % | 17,1 px / 1,8 px ($p = 0{,}020$) |
+| **Layout A — TA** | **Scène TA** (25) | 0,917 / 0,999 ($p < 0{,}001$) | 0,788 / 0,976 ($p < 0{,}001$) | 36,0 % / 92,0 % | **25,8 px** / 1,9 px ($p < 0{,}001$) |
+| **Layout B — TP** | **Vues TP** (14) | 0,925 / 0,998 ($p = 0{,}001$) | 0,793 / 0,960 ($p < 0{,}001$) | 50,0 % / 85,7 % | **36,5 px** / 2,1 px ($p = 0{,}001$) |
+| **Layout B — TP** | **Vues TA** (12) | 0,993 / 0,998 ($p = 0{,}002$) | 0,934 / 0,966 ($p = 0{,}001$) | 66,7 % / 91,7 % | 6,1 px / 2,0 px ($p < 0{,}001$) |
+| **Layout B — TA** | **Scène TA** (26) | 0,978 / 0,999 ($p < 0{,}001$) | 0,884 / 0,974 ($p < 0{,}001$) | 61,5 % / 88,5 % | 10,8 px / 2,4 px ($p < 0{,}001$) |
+
+Ce contrôle par le *Noise Floor* apporte une nuance essentielle :
+
+- **Forte ressemblance globale, mais écart réel supérieur au bruit stochastique :** dans l'absolu, les cartes de densité de fixations restent très corrélées entre photos et rendus (`FixGrid CC` médian de **0,917 à 0,995**). Toutefois, comme le plancher de bruit interne est extrêmement reproductible (`FixGrid CC` de **0,997 à 0,999**, décalage centroïde de seulement **1,8 à 3,0 px** et accord sur le hotspot principal de **81 % à 100 %**), le rendu 3DGS introduit un écart **statistiquement détectable** dans presque tous les sous-ensembles ($p \le 0{,}010$).
+- **Les deux régimes extrêmes :** sur les **vues TP lisibles du Layout A** (clavier bien visible), l'effet du 3DGS devient marginal et frôle la non-significativité par rapport au bruit interne (`FixGrid CC = 0,995` vs `0,997`, décalage médian de **4,8 px** vs **3,0 px**, $p = 0{,}051$). À l'inverse, l'écart comportemental devient marqué dans les régimes d'incertitude de CLIPSeg : **25,8 px** de décalage médian et **36 %** d'accord hotspot sur `Layout A — TA`, et **36,5 px** de décalage médian sur les **vues TP du Layout B** (où la souris minuscule bascule entre détection et distraction selon le rendu, expliquant le saut de `TFP@10` de 25,3 % à 41,0 %).
+
+#### 3. Lien entre qualité de reconstruction 3DGS (`PSNR` / `SSIM`) et divergences algorithmiques
+
+L'analyse des corrélations de Spearman vue par vue révèle une **dissociation très nette entre les deux paradigmes** :
+
+| Scène | `PSNR` vs `CC(UniRare)` | `SSIM` vs `CC(UniRare)` | `PSNR` vs `CC(V_TD)` | `PSNR` vs `FixGrid CC` | `PSNR` vs $|\Delta \text{AUC}|$ |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Layout A — TP** | **$\rho = +0{,}528$** ($p = 0{,}006$) | **$\rho = +0{,}427$** ($p = 0{,}030$) | $+0{,}142$ ($p = 0{,}489$) | $+0{,}220$ ($p = 0{,}281$) | $-0{,}159$ ($p = 0{,}556$) |
+| **Layout A — TA** | **$\rho = +0{,}670$** ($p = 0{,}0002$) | **$\rho = +0{,}602$** ($p = 0{,}001$) | $+0{,}135$ ($p = 0{,}521$) | $+0{,}324$ ($p = 0{,}114$) | — |
+| **Layout B — TP** | **$\rho = +0{,}688$** ($p = 0{,}0001$) | **$\rho = +0{,}795$** ($p < 10^{-5}$) | $-0{,}358$ ($p = 0{,}073$) | $-0{,}121$ ($p = 0{,}555$) | $-0{,}263$ ($p = 0{,}364$) |
+| **Layout B — TA** | **$\rho = +0{,}566$** ($p = 0{,}003$) | $+0{,}351$ ($p = 0{,}079$) | $-0{,}168$ ($p = 0{,}412$) | $-0{,}032$ ($p = 0{,}878$) | — |
+
+- **UniRare (*bottom-up*) suit directement la fidélité photométrique globale :** sur les **quatre scènes sans exception**, plus le `PSNR` (et dans trois scènes sur quatre le `SSIM`) du rendu 3DGS est élevé, plus la carte UniRare se rapproche de celle de la photographie originale ($\rho \in [+0{,}528 ; +0{,}688]$, $p \le 0{,}006$ pour le PSNR ; jusqu'à $\rho = +0{,}795$ pour le SSIM sur Layout B TP). Les petits écarts résiduels d'UniRare s'expliquent donc directement par le niveau global de flou ou d'artefacts visuels de chaque vue.
+- **ScanDDM (*top-down*) est décorrélé du PSNR/SSIM global :** aucune corrélation monotone significative n'apparaît entre `PSNR`/`SSIM` et `CC(V_TD)`, `FixGrid CC` ou $|\Delta \text{AUC}|$ ($p > 0{,}07$ partout). Une vue très bien reconstruite en moyenne (PSNR > 32 dB) peut malgré tout provoquer un basculement sémantique local de CLIPSeg si une petite zone critique (la souris ou un distracteur ambigu) subit un léger lissage de texture.
 
 #### Synthèse pour la question 2
 
-Globalement, **les algorithmes agissent de manière très similaire sur les photographies originales et sur les rendus 3DGS**. La saillance *bottom-up* d'UniRare est pratiquement insensible à la reconstruction 3DGS (avec un avantage pour TempSal et TranSalNet par rapport à UNISAL). Le guidage *top-down* de ScanDDM reste lui aussi très fidèle lorsque la cible est visible, sans dégradation statistiquement significative des performances de recherche, mais se montre plus sensible aux subtilités du rendu lorsque la cible est absente ou très petite.
+Globalement, **les modèles se comportent de manière très cohérente entre photographies originales et rendus 3DGS, mais avec une sensibilité nettement différente selon l'approche** :
+
+1. **UniRare (*bottom-up*)** est quasi invariant au passage au 3DGS sur les deux agencements (`CC` médian de **0,991 à 0,995** pour TempSal et TranSalNet, légèrement moindre pour UNISAL à **0,987–0,989**), et ses faibles écarts résiduels suivent directement la qualité globale `PSNR`/`SSIM` de la reconstruction.
+2. **ScanDDM (*top-down*)** reste très fidèle lorsque la cible est bien visible (**Layout A TP** : aucune baisse significative de `TFP@10` ou d'`AUC`, décalage médian de 4,8 px proche du plancher de bruit à 3,0 px), mais la comparaison au *Noise Floor* montre que le rendu 3DGS induit des déplacements réels dès que le signal sémantique de CLIPSeg devient ambigu — en l'absence de cible (**Layout A TA**, décalage de 25,8 px) ou face à une cible minuscule en scène encombrée (**Layout B TP**, décalage de 36,5 px et hausse paradoxale de `TFP@10` de 25,3 % à 41,0 % par atténuation de distracteurs). Ces basculements étant locaux et sémantiques, ils ne sont pas prédits par le `PSNR`/`SSIM` global de l'image.
+3. **La fusion pondérée ($S_\alpha$, $\alpha \in [0{,}25 ; 0{,}50]$)** combine efficacement les deux comportements : elle élimine les décrochages sévères de $V_{TD}$ (`0/103` vue sous `CC = 0,75` à $\alpha = 0{,}50$) tout en conservant le guidage vers la cible.
