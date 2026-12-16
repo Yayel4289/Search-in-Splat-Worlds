@@ -112,7 +112,7 @@ In order to render them on a 2D plane, the Gaussians are *splatted* via *rasteri
 ##### Training
 Here is the training pipeline ([Kerbl et al., 2023](#ref-kerbl20233dgaussiansplattingrealtime)):
 
-<img width="100%" alt="3DGS Training Pipeline" src="https://github.com/user-attachments/assets/52ae611f-b748-4c23-8b7d-d8d80fabed23" />
+<img width="100%" alt="3DGS Training Pipeline" id="training-pipeline" src="https://github.com/user-attachments/assets/52ae611f-b748-4c23-8b7d-d8d80fabed23" />
 
 The SfM points come from COLMAP and allow to build the first 3D Gaussians. They are then projected (rasterized) in 2D with the point of view of camera poses from the [COLMAP section](#recovering-the-camera-poses-with-colmap). This step is parallelizable, since the camera poses can be reconstructed from tiny rasterized tiles, giving the name *Differentiable Tile Rasterizer*. Next, the assembled images are compared to the ground truth images via a combined loss:
 \[
@@ -135,11 +135,42 @@ The training can be even more efficient with *Depth Maps* generated from the SfM
 \[
     L = (1 - \lambda) L_1 + \lambda L_{\text{D-SSIM}} + \lambda_{\text{depth}} L_{\text{depth}}
 \]
-where $ \lambda_{\text{depth}} \in [0,1] $ is an hyperparameter managing $ L_{\text{depth}} $, the loss linked to the depth maps. The computation process of depth maps and $ L_{\text{depth}} $ used in the training can be found in the paper [Depth Anything V2](ref-yang2024depthv2).
+where $ \lambda_{\text{depth}} \in [0,1] $ is an hyperparameter managing $ L_{\text{depth}} $, the loss linked to the depth maps. The computation process of depth maps and $ L_{\text{depth}} $ used in the training can be found in the paper [Depth Anything V2 (Yang et al., 2024)](ref-yang2024depthv2).
 
 #### Training in practice 
+We first installed the repository containing the original 3DGS implementation: [gaussian-splatting](https://github.com/graphdeco-inria/gaussian-splatting), provided with the paper of reference [3D gaussian splatting for real-time radiance field rendering (Kerbl et al., 2023)](#ref-kerbl20233dgaussiansplattingrealtime). An installation guide is available on the repository's page. Then, we cloned the [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2) repository, provided with the eponym paper. A user guide is also available on the presentation page.
+
+Then, we were able to:
+- generate depth maps with the following commands (in the Depth Anything V2 directory):
+```bash
+python run.py --encoder vitl --pred-only --grayscale \ 
+    --img-path path/to/images/ 
+    --outdir path/to/depth/maps/ # preprocessing of camera poses
+python utils/make_depth_scale.py \ 
+    --base_dir path/to/scene/ \ 
+    --depths_dir path/to/depth/maps/
+```
+- train our 3DGS models on each scene using:
+```bash
+python train.py \ 
+    -s path/to/scene/ \ # mandatory flags
+    -m path/to/new/model \ 
+    -d path/to/depth/maps \ # optional flags
+    --iterations 30000 \ 
+    --save_iterations 500 1000 2000 3000 5000 7000 10000 15000 20000 25000 30000 \ 
+    --test_iterations 1000 3000 7000 15000 30000 \ 
+    --checkpoint_iterations 7000 15000 30000 \ 
+    --eval
+```
 
 #### Results
+Our models are available at the path `"WP1/Training Outputs/3DGS outputs/v2/"` in the data pack given with the deliverables. We were able to visualize the training with the saved iterations (flag `--save-iterations` in [Training in practice](#training-in-practice)):
+
+https://github.com/user-attachments/assets/4dea96f8-352c-459c-ad14-f0531c38e470
+
+We can see here that the shapes become gradually clearer as the iterations pass. Also, notice how the number of Gaussians evolves during the training (on the top of the video):
+<img width="100%" alt="Gaussians evolution" src="https://github.com/user-attachments/assets/4d67959f-a563-4bb2-b427-5f1eefc4e122" />
+The *Adaptive Density Control* from the [training pipeline](#training-pipeline) makes the number of Gaussian increase up to around $ 10^6 $ Gaussians at 15,000 iterations and then stops because of the feedback given by the combined loss.
 
 ### 2D Annotations
 To qualitatively evaluate the rasterized images obtained from 3DGS, an additional step is performed. Each image in the `gt/` folder of the test set is annotated with a bounding box around the target whenever it is visible. To this end, we used [X-AnyLabeling](https://github.com/CVHub520/X-AnyLabeling), an open-source annotation tool. Bounding boxes were first proposed automatically with YOLOv8, then manually reviewed and corrected, and exported as JSON files containing their pixel coordinates.
