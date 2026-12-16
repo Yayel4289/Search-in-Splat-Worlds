@@ -93,15 +93,15 @@ https://github.com/user-attachments/assets/88758e7b-552a-490b-9db0-ff7591b23c27
 
 ##### Core Idea
 The core idea of the 3-Dimensional Gaussian Splatting (3DGS) is to represent the
-scene as a set of $ N $ 3D Gaussians, defined as follow:
+scene as a set of $N$ 3D Gaussians, defined as follow:
 \[
     \mathcal{G} = \bigl\{(\mathcal{N}(\mu_i, \boldsymbol{\Sigma}_i), \alpha_i, c_i)\bigr\}_{i=1}^N,
 \]
 with the above parameters being:
-- Position $ \boldsymbol{\mu} $: The mean of the Gaussian,
-- Covariance Matrix $ \boldsymbol{\Sigma} $: Its shape and orientation,
-- Color $ \boldsymbol{c} $: Its appearance (represented by Spherical Harmonics),
-- Opacity $ \boldsymbol{\alpha} $: Its transparency value.
+- Position $\boldsymbol{\mu}$: The mean of the Gaussian,
+- Covariance Matrix $\boldsymbol{\Sigma}$: Its shape and orientation,
+- Color $\boldsymbol{c}$: Its appearance (represented by Spherical Harmonics),
+- Opacity $\boldsymbol{\alpha}$: Its transparency value.
 
 In order to render them on a 2D plane, the Gaussians are *splatted* via *rasterization*, which consists of:
 - 1. projecting the 3D Gaussians onto a 2D plane,
@@ -118,12 +118,12 @@ The SfM points come from COLMAP and allow to build the first 3D Gaussians. They 
 \[
     L = (1 - \lambda) L_1 + \lambda L_{\text{D-SSIM}}
 \]
-where $ \lambda \in [0,1] $ ($ 0.2 $ by default) is an hyperparameter managing the tradeoff between:
-- $ \displaystyle{L_1 = \frac{1}{|\Omega|} \sum_{p \in \Omega} ||\hat{I}(p) - I(p)||_1} $, the Pixel-wise Photometric Loss.
-    - $ \hat{I} $ (resp. $ I $) represents the reconstructed image (resp. ground truth image),
-    - $ \Omega $ is the set containing all the pixels for both images.
+where $\lambda \in [0,1]$ ($0.2$ by default) is an hyperparameter managing the tradeoff between:
+- $\displaystyle{L_1 = \frac{1}{|\Omega|} \sum_{p \in \Omega} ||\hat{I}(p) - I(p)||_1}$, the Pixel-wise Photometric Loss.
+    - $\hat{I}$ (resp. $I$) represents the reconstructed image (resp. ground truth image),
+    - $\Omega$ is the set containing all the pixels for both images.
 
-- $ \displaystyle{L_{\text{SSIM}} = \frac{1 - SSIM(I, \hat{I})}{2}} $, the Differentiable Structural Similarity (D-SSIM).
+- $\displaystyle{L_{\text{SSIM}} = \frac{1 - SSIM(I, \hat{I})}{2}}$, the Differentiable Structural Similarity (D-SSIM).
     - [$SSIM$ Formula](https://en.wikipedia.org/wiki/Structural_similarity)
 
 After computing the loss, the backpropagation can operate and is used to:
@@ -135,7 +135,7 @@ The training can be even more efficient with *Depth Maps* generated from the SfM
 \[
     L = (1 - \lambda) L_1 + \lambda L_{\text{D-SSIM}} + \lambda_{\text{depth}} L_{\text{depth}}
 \]
-where $ \lambda_{\text{depth}} \in [0,1] $ is an hyperparameter managing $ L_{\text{depth}} $, the loss linked to the depth maps. The computation process of depth maps and $ L_{\text{depth}} $ used in the training can be found in the paper [Depth Anything V2 (Yang et al., 2024)](ref-yang2024depthv2).
+where $\lambda_{\text{depth}} \in [0,1]$ is an hyperparameter managing $L_{\text{depth}}$, the loss linked to the depth maps. The computation process of depth maps and $L_{\text{depth}}$ used in the training can be found in the paper [Depth Anything V2 (Yang et al., 2024)](ref-yang2024depthv2).
 
 #### Training in practice 
 We first installed the repository containing the original 3DGS implementation: [gaussian-splatting](https://github.com/graphdeco-inria/gaussian-splatting), provided with the paper of reference [3D gaussian splatting for real-time radiance field rendering (Kerbl et al., 2023)](#ref-kerbl20233dgaussiansplattingrealtime). An installation guide is available on the repository's page. Then, we cloned the [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2) repository, provided with the eponym paper. A user guide is also available on the presentation page.
@@ -172,7 +172,7 @@ We can see here that the shapes become gradually clearer as the iterations pass.
 
 <img width="100%" alt="Gaussian number evolution" src="https://github.com/user-attachments/assets/cf488f15-6ffa-41aa-9ced-3789d1db7527" />
 
-The *Adaptive Density Control* from the [training pipeline](#training-pipeline) makes the number of Gaussian increase up to around $ 10^6 $ Gaussians at 15,000 iterations and then stops because of the feedback given by the combined loss.
+The *Adaptive Density Control* from the [training pipeline](#training-pipeline) makes the number of Gaussian increase up to around $10^6$ Gaussians at 15,000 iterations and then stops because of the feedback given by the combined loss.
 
 ### 2D Annotations
 To qualitatively evaluate the rasterized images obtained from 3DGS, an additional step is performed. Each image in the `gt/` folder of the test set is annotated with a bounding box around the target whenever it is visible. To this end, we used [X-AnyLabeling](https://github.com/CVHub520/X-AnyLabeling), an open-source annotation tool. Bounding boxes were first proposed automatically with YOLOv8, then manually reviewed and corrected, and exported as JSON files containing their pixel coordinates.
