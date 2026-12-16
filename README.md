@@ -94,9 +94,9 @@ https://github.com/user-attachments/assets/88758e7b-552a-490b-9db0-ff7591b23c27
 ##### Core Idea
 The core idea of the 3-Dimensional Gaussian Splatting (3DGS) is to represent the
 scene as a set of $N$ 3D Gaussians, defined as follow:
-$$
-    \mathcal{G} = \bigl\{(\mathcal{N}(\mu_i, \boldsymbol{\Sigma}_i), \alpha_i, c_i)\bigr\}_{i=1}^N,
-$$
+
+$$\mathcal{G} = \bigl\{(\mathcal{N}(\mu_i, \boldsymbol{\Sigma}_i), \alpha_i, c_i)\bigr\}_{i=1}^N,$$
+
 with the above parameters being:
 - Position $\boldsymbol{\mu}$: The mean of the Gaussian,
 - Covariance Matrix $\boldsymbol{\Sigma}$: Its shape and orientation,
@@ -115,9 +115,9 @@ Here is the training pipeline ([Kerbl et al., 2023](#ref-kerbl20233dgaussianspla
 <img width="100%" alt="3DGS Training Pipeline" id="training-pipeline" src="https://github.com/user-attachments/assets/52ae611f-b748-4c23-8b7d-d8d80fabed23" />
 
 The SfM points come from COLMAP and allow to build the first 3D Gaussians. They are then projected (rasterized) in 2D with the point of view of camera poses from the [COLMAP section](#recovering-the-camera-poses-with-colmap). This step is parallelizable, since the camera poses can be reconstructed from tiny rasterized tiles, giving the name *Differentiable Tile Rasterizer*. Next, the assembled images are compared to the ground truth images via a combined loss:
-$$
-    L = (1 - \lambda) L_1 + \lambda L_{\text{D-SSIM}}
-$$
+
+$$L = (1 - \lambda) L_1 + \lambda L_{\text{D-SSIM}}$$
+
 where $\lambda \in [0,1]$ ($0.2$ by default) is an hyperparameter managing the tradeoff between:
 - $\displaystyle{L_1 = \frac{1}{|\Omega|} \sum_{p \in \Omega} ||\hat{I}(p) - I(p)||_1}$, the Pixel-wise Photometric Loss.
     - $\hat{I}$ (resp. $I$) represents the reconstructed image (resp. ground truth image),
@@ -132,9 +132,9 @@ After computing the loss, the backpropagation can operate and is used to:
 
 ##### Depth Maps
 The training can be even more efficient with *Depth Maps* generated from the SfM points, carrying the information of depth arount the treated space: this is especially useful for the rasterization when the Gaussians have to be sorted. The objective function becomes:
-$$
-    L = (1 - \lambda) L_1 + \lambda L_{\text{D-SSIM}} + \lambda_{\text{depth}} L_{\text{depth}}
-$$
+
+$$L = (1 - \lambda) L_1 + \lambda L_{\text{D-SSIM}} + \lambda_{\text{depth}} L_{\text{depth}}$$
+
 where $\lambda_{\text{depth}} \in [0,1]$ is an hyperparameter managing $L_{\text{depth}}$, the loss linked to the depth maps. The computation process of depth maps and $L_{\text{depth}}$ used in the training can be found in the paper [Depth Anything V2 (Yang et al., 2024)](ref-yang2024depthv2).
 
 #### Training in practice 
