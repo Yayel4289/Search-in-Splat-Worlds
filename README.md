@@ -123,7 +123,7 @@ where $\lambda \in [0,1]$ ($0.2$ by default) is a hyperparameter managing the tr
     - $\Omega$ is the set containing all the pixels for both images.
 
 - $\displaystyle{L_{\text{SSIM}} = \frac{1 - SSIM(I, \hat{I})}{2}}$, the Differentiable Structural Similarity (D-SSIM).
-    - [$SSIM$ Formula](https://en.wikipedia.org/wiki/Structural_similarity)
+    - [SSIM Formula](https://en.wikipedia.org/wiki/Structural_similarity)
 
 After computing the loss, the backpropagation is performed and used to:
 - optimize the parameters described in the [Core Idea section](#core-idea),
