@@ -166,7 +166,7 @@ python train.py \
 #### Results
 Our models are available at the path `"WP1/Training Outputs/3DGS outputs/v2/"` in the data pack given with the deliverables. We were able to visualize the training with the saved iterations (flag `--save-iterations` in [Training in practice](#training-in-practice)):
 
-https://github.com/user-attachments/assets/c7e752bd-81d1-4943-ad28-f6b3bb0fd13c
+https://github.com/user-attachments/assets/65278c66-218c-405d-b1db-aabfe7390c6d
 
 We can see here that the shapes become gradually clearer as the iterations pass. Also, notice how the number of Gaussians evolves during the training (on the top of the video):
 
