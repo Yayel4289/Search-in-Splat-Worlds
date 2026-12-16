@@ -95,7 +95,7 @@ https://github.com/user-attachments/assets/88758e7b-552a-490b-9db0-ff7591b23c27
 The core idea of the 3-Dimensional Gaussian Splatting (3DGS) is to represent the
 scene as a set of $N$ 3D Gaussians, defined as follow:
 
-$$\mathcal{G} = \bigl\{(\mathcal{N}(\mu_i, \boldsymbol{\Sigma}_i), \alpha_i, c_i)\bigr\}_{i=1}^N,$$
+$$\mathcal{G} = \bigl\lbrace (\mathcal{N}(\mu_i, \boldsymbol{\Sigma}_i), \alpha_i, c_i)\bigr\rbrace_{i=1}^N,$$
 
 with the above parameters being:
 - Position $\boldsymbol{\mu}$: The mean of the Gaussian,
