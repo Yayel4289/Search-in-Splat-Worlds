@@ -176,7 +176,6 @@ As shown in the following images, the target lies within the bounding box on the
 
 <div id="ref-kerbl20233dgaussiansplattingrealtime" class="csl-entry">
 
-<span class="csl-left-margin">\[1\]
 </span><span class="csl-right-inline">B. Kerbl, G. Kopanas, T.
 Leimkühler, and G. Drettakis, “3D gaussian splatting for real-time
 radiance field rendering.” 2023. Available:
@@ -184,9 +183,14 @@ radiance field rendering.” 2023. Available:
 
 </div>
 
+<div id="ref-Schonberger_2016_CVPR" class="csl-entry">
+
+<span class="csl-left-margin"></span><span class="csl-right-inline">Schönberger, J. L. and Frahm, J.-M. “Structure-from-motion revisited,” in <em>proceedings of the IEEE conference on computer vision and pattern recognition (CVPR)</em>, 2016.</span>
+
+</div>
+
 <div id="ref-yang2024depthv2" class="csl-entry">
 
-<span class="csl-left-margin">\[2\]
 </span><span class="csl-right-inline">L. Yang *et al.*, “Depth anything
 V2.” 2024. Available: <https://arxiv.org/abs/2406.09414></span>
 
