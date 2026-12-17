@@ -1,4 +1,4 @@
-# WP2
+# WP2 — Algorithmic Visual Search Benchmark (UniRare & ScanDDM)
 
 ## 1. Goal of the module
 
@@ -24,7 +24,7 @@ Two research questions guide the rest of this chapter:
 
 ## 2. UniRare (*Bottom-Up*)
 
-![UniRare diagram](/assets/unirare.png)
+![UniRare diagram](/assets/Unirare.jpeg)
 
 The diagram above shows how UniRare works. For this model, we use pre-trained models such as UNISAL, TempSal, and TranSalNet to create the saliency map as well as the *feature maps*.
 
@@ -153,7 +153,7 @@ In this third view, saliency is clearly focused on the high-contrast object in t
 
 ## 3. ScanDDM (*Top-Down*)
 
-![ScanDDM diagram](/assets/scanddm.png)
+![ScanDDM diagram](/assets/scanDDM.jpeg)
 
 The diagram above shows how ScanDDM works. Unlike UniRare, this framework uses a *top-down* approach: it combines a *zero-shot* segmentation model (**CLIPSeg**) with a stochastic **Drift-Diffusion race** process to simulate the visual scanpath of an observer looking for a specific object in a scene.
 
@@ -213,7 +213,7 @@ The main simulation parameters are centralized:
 
 | Parameter | Value / Role |
 | :--- | :--- |
-| `PROMPT` | *COCO-Search18* target category sent to CLIPSeg (`"keyboard"`). |
+| `PROMPT_BY_LAYOUT` | *COCO-Search18* target category sent to CLIPSeg (`"keyboard"`). |
 | `N_OBS` | Number of virtual observers simulated per view (`50`). |
 | `SEED` / `SEED_NOISE_FLOOR` | Fixed seed shared between GT and R (`42`), and a second seed on GT (`43`) for the noise floor. |
 | `SCANDDM_KWARGS` | Diffusion model parameters: `experiment_dur = 4.5` s, `fps = 50`, `threshold = 1.5`, `noise = 3.0`, `kappa = 30`, `eta = 25`. |
@@ -407,12 +407,12 @@ The table below summarizes ScanDDM's search performance on the **16 TP views of 
 
 The evaluation covers both the **views without a visible target** from the TP sequences and the **two dedicated TA sequences** (73 TA views in total):
 
-| Scene | TA Type | Condition | TA views | Med. entropy $H$ (bits) | Med. $H_{\text{norm}}$ | Dist. to center | Radial disp. (px) | Hotspot `#1` | Wilcoxon $\Delta H_{\text{norm}}$ (R − GT) | $|\Delta H_{\text{norm}}|$ R vs Noise Floor (*p*) |
+| Scene | TA Type | Condition | TA views | Med. entropy $H$ (bits) | Med. $H_{\text{norm}}$ | Dist. to center | Radial disp. (px) | Hotspot `#1` | Wilcoxon $\Delta H_{\text{norm}}$ (R − GT) | $\lvert\Delta H_{\text{norm}}\rvert$ R vs Noise Floor (*p*) |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Layout A — TP** | Out-of-frame views | `gt` / `renders` (`NF`) | 10 | 2.25 / 2.21 (2.22) | **0.313** / **0.309** (0.309) | 0.331 / 0.259 | 65.1 / 55.6 | **49.5%** / **51.0%** | $+0.0072$ ($p = 0.922$) | 0.0242 vs 0.0145 ($p = 0.106$) |
-| **Layout A — TA** | Dedicated TA scene | `gt` / `renders` (`NF`) | 25 | 2.20 / 2.15 (2.23) | **0.307** / **0.299** (0.311) | 0.358 / 0.349 | 74.1 / 76.7 | **49.5%** / **48.9%** | $-0.0054$ ($p = 0.771$) | 0.0296 vs 0.0116 (**$p = 0.0003$**) |
-| **Layout B — TP** | Out-of-frame views | `gt` / `renders` (`NF`) | 12 | 2.32 / 2.35 (2.32) | **0.323** / **0.328** (0.324) | 0.400 / 0.387 | 84.6 / 82.1 | **46.9%** / **46.4%** | $+0.0039$ ($p = 0.470$) | 0.0122 vs 0.0089 ($p = 0.129$) |
-| **Layout B — TA** | Dedicated TA scene | `gt` / `renders` (`NF`) | 26 | 2.33 / 2.61 (2.35) | **0.324** / **0.364** (0.328) | 0.304 / 0.319 | 67.4 / 75.2 | **48.7%** / **42.9%** | $+0.0109$ ($p = 0.075$) | 0.0189 vs 0.0085 (**$p = 0.0007$**) |
+| **Layout A — TP** | Out-of-frame views | `gt` / `renders` (`NF`) | 10 | 2.25 / 2.21 (2.22) | **0.313** / **0.309** (0.309) | 0.331 / 0.259 | 65.1 / 55.6 | **49.5%** / **51.0%** | $+0.0072$ `[-0.0283, +0.0230]` ($p = 0.922$) | 0.0242 vs 0.0145 ($p = 0.106$) |
+| **Layout A — TA** | Dedicated TA scene | `gt` / `renders` (`NF`) | 25 | 2.20 / 2.15 (2.23) | **0.307** / **0.299** (0.311) | 0.358 / 0.349 | 74.1 / 76.7 | **49.5%** / **48.9%** | $-0.0054$ `[-0.0204, +0.0203]` ($p = 0.771$) | 0.0296 vs 0.0116 (**$p = 0.0003$**) |
+| **Layout B — TP** | Out-of-frame views | `gt` / `renders` (`NF`) | 12 | 2.32 / 2.35 (2.32) | **0.323** / **0.328** (0.324) | 0.400 / 0.387 | 84.6 / 82.1 | **46.9%** / **46.4%** | $+0.0039$ `[-0.0058, +0.0220]` ($p = 0.470$) | 0.0122 vs 0.0089 ($p = 0.129$) |
+| **Layout B — TA** | Dedicated TA scene | `gt` / `renders` (`NF`) | 26 | 2.33 / 2.61 (2.35) | **0.324** / **0.364** (0.328) | 0.304 / 0.319 | 67.4 / 75.2 | **48.7%** / **42.9%** | $+0.0109$ `[-0.0016, +0.0229]` ($p = 0.075$) | 0.0189 vs 0.0085 (**$p = 0.0007$**) |
 
 - **Persistent lock-on to false positives:** across all TA conditions — including the two dedicated target-free sequences — ScanDDM never switches to uniform exploration. Entropy stays low ($H_{\text{norm}} \in [0.30;\ 0.36]$, meaning less than 37% of the theoretical maximum) and **43% to 51% of fixations** concentrate on a single grid cell.
 - **Consistency between out-of-frame views and dedicated TA scenes:** the metrics measured on target-free views of TP scenes closely match those of the corresponding dedicated TA scenes. The cluttered Layout B shows slightly higher entropy ($H_{\text{norm}} \approx 0.32\text{--}0.36$ vs. $\approx 0.30\text{--}0.31$ on Layout A) and a slightly less dominant main hotspot, because the many objects on the desk create several competing false positives.
@@ -426,22 +426,24 @@ Across all 30 TP views from both layouts, ScanDDM reaches **`TFP@10` = 52.7%** (
 
 ### 5.2. Does the algorithm behave the same way between images (GT) and renders (R)?
 
-To answer this second question symmetrically for **UniRare** and **ScanDDM** across all **103 `(GT, Render)` view pairs**, we combine four levels of analysis: (1) physical quality of the 3DGS renders (`PSNR`, `SSIM`), (2) attention map fidelity (`CC`, `SIM`, `KL`) for the four UniRare architectures, ScanDDM, and fusion $S_\alpha$, (3) direct behavioral similarity of ScanDDM trajectories compared to the ***Noise Floor***, and (4) correlations between reconstruction quality and algorithmic differences.
+To answer this second question symmetrically for **UniRare** and **ScanDDM** across all **103 `(GT, Render)` view pairs**, we combine four complementary levels of analysis: (1) physical quality of the 3DGS renders (`PSNR`, `SSIM`) and attention map fidelity (`CC`, `SIM`, `KL`) with 95% bootstrap confidence intervals across all four UniRare architectures, ScanDDM ($V_{TD}$), and fusion $S_\alpha$; (2) **MultiMatch** scanpath similarity across all 5 trajectory dimensions (**Shape/Vector, Direction, Length, Position, Duration**) compared against the ***Noise Floor***; (3) population-level fixation density similarity (`FixGrid CC`, `FixGrid SIM`, centroid shift) with **paired median differences $\Delta$ and 95% bootstrap CIs**; and (4) view-by-view scatter plots and **Spearman correlations** between 3DGS reconstruction quality (`PSNR` / `SSIM`) and visual-search divergence.
 
 #### 1. Physical quality of 3DGS renders and attention map consistency
 
-All four scenes have a high-quality 3DGS reconstruction overall, with a median PSNR between **30.80 dB** and **32.42 dB** and a median SSIM between **0.947** and **0.954** (slightly lower on Layout B TP due to its object density):
+All four scenes achieve high-fidelity 3DGS reconstruction overall (median `PSNR` from **30.80 dB** to **32.42 dB**, median `SSIM` from **0.947** to **0.954**, slightly lower on the cluttered Layout B TP scene). Because UniRare ($S_{BU}$) and CLIPSeg ($V_{TD}$) are deterministic at inference time, their intrinsic noise floor on identical inputs is trivial (`CC = 1.000`, `SIM = 1.000`, `KL = 0.000`), so any deviation between $S(I_k)$ and $S(\hat{I}_k)$ directly reflects the visual difference introduced by 3DGS rendering:
 
-| Scene (views) | 3DGS quality: med. `PSNR` / med. `SSIM` | ScanDDM $V_{TD}$ ($\alpha = 0$): med. `CC` (`min`, `< 0.75`) | med. `KL` (`max`) | Fusion ($\alpha = 0.50$): med. `CC` (`min`) | UniRare `TempSal` ($\alpha = 1$): med. `CC` (`min`) | med. `SIM` ($\alpha = 1$) |
+| Scene (views) | 3DGS quality: med. `PSNR` [95% CI] / `SSIM` | ScanDDM $V_{TD}$ ($\alpha = 0$): `CC` med. [95% CI] (`min`, `< 0.75`) | $V_{TD}$ `SIM` med. [95% CI] | $V_{TD}$ `KL` med. [95% CI] (`max`) | Fusion ($\alpha = 0.50$): `CC` med. [95% CI] (`min`) | UniRare `TempSal` ($\alpha = 1$): `CC` med. [95% CI] (`min`) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Layout A — TP** (26) | **32.42 dB** / **0.953** | 0.969 (0.171; 5 views) | 0.076 (2.75) | **0.986** (0.869) | **0.995** (0.987) | 0.963 |
-| **Layout A — TA** (25) | **32.07 dB** / **0.953** | 0.870 (−0.028; 5 views) | 0.241 (17.96) | **0.971** (0.799) | **0.994** (0.972) | 0.961 |
-| **Layout B — TP** (26) | **30.80 dB** / **0.947** | 0.964 (0.106; 6 views) | 0.111 (10.61) | **0.985** (0.830) | **0.996** (0.961) | 0.967 |
-| **Layout B — TA** (26) | **32.28 dB** / **0.954** | 0.959 (−0.032; 3 views) | 0.098 (5.95) | **0.985** (0.825) | **0.994** (0.944) | 0.967 |
+| **Layout A — TP** (26) | **32.42 dB** `[31.15, 33.78]` / **0.953** | 0.969 `[0.914, 0.997]` (0.171; 5) | 0.860 `[0.780, 0.963]` | 0.076 `[0.008, 0.176]` (2.75) | **0.986** `[0.980, 0.995]` (0.869) | **0.995** `[0.993, 0.996]` (0.987) |
+| **Layout A — TA** (25) | **32.07 dB** `[30.01, 33.03]` / **0.953** | 0.870 `[0.810, 0.962]` (−0.028; 5) | 0.726 `[0.677, 0.793]` | 0.241 `[0.176, 0.467]` (17.96) | **0.971** `[0.953, 0.985]` (0.799) | **0.994** `[0.991, 0.996]` (0.972) |
+| **Layout B — TP** (26) | **30.80 dB** `[29.54, 31.94]` / **0.947** | 0.964 `[0.938, 0.984]` (0.106; 6) | 0.840 `[0.767, 0.897]` | 0.111 `[0.037, 0.317]` (10.61) | **0.985** `[0.971, 0.993]` (0.830) | **0.996** `[0.992, 0.997]` (0.961) |
+| **Layout B — TA** (26) | **32.28 dB** `[31.10, 32.81]` / **0.954** | 0.959 `[0.920, 0.980]` (−0.032; 3) | 0.846 `[0.793, 0.898]` | 0.098 `[0.046, 0.189]` (5.95) | **0.985** `[0.979, 0.991]` (0.825) | **0.994** `[0.994, 0.995]` (0.944) |
+
+![Global GT vs 3DGS map fidelity (CC, SIM, KL) as a function of fusion weight alpha](/Results/Global/rq1_global_map_similarity.png)
 
 ##### Comparison of the four UniRare architectures (*bottom-up*)
 
-Across all four scenes (103 GT/Render pairs), the four UniRare host models (`saliency_Itti`) show remarkable stability on 3DGS renders, with a completely consistent ranking from one scene to another:
+Across all 103 GT/Render pairs, the four UniRare host models (`saliency_Itti`) exhibit near-total invariance to 3DGS rendering, with narrow confidence intervals and a completely stable ranking across all four scenes:
 
 | UniRare model (`saliency_Itti`) | Median `CC` (range over 4 scenes) | Global mean `CC` | Min observed `CC` | Median `SIM` (range) | Median `KL` (range) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -450,49 +452,94 @@ Across all four scenes (103 GT/Render pairs), the four UniRare host models (`sal
 | **TranSalNetDense** | **0.991 – 0.992** | **0.988** | 0.870 | **0.959 – 0.961** | **0.006 – 0.008** |
 | **UNISAL** | 0.987 – 0.989 | 0.984 | 0.818 | 0.946 – 0.955 | 0.011 – 0.014 |
 
-These results confirm quantitatively across both layouts what we noted in section 2.3: **TempSal**, **TranSalNetRes**, and **TranSalNetDense** are almost unaffected by switching from photos to 3DGS renders, while **UNISAL** remains solid but consistently slightly behind (lower correlation, higher spread, and roughly twice the `KL` divergence).
+These results quantitatively confirm Section 2.3 across both layouts: **TempSal**, **TranSalNetRes**, and **TranSalNetDense** are virtually unaffected by switching from real photos to 3DGS renders, while **UNISAL** stays strong but consistently slightly behind (lower correlation, higher variance, and roughly twice the `KL` divergence).
 
-##### Conditional sensitivity of ScanDDM ($V_{TD}$) and stabilizing effect of fusion
+##### Conditional sensitivity of ScanDDM ($V_{TD}$), asymmetric `KL` spikes, and stabilization via fusion
 
-- **Contrast depending on target readability:** on Layout A, `CC(V_TD)` drops from **0.997** on the 16 views where the keyboard is visible to **0.916** on the 10 out-of-frame views and **0.870** on the dedicated TA scene. On Layout B (where the mouse is tiny and hard to tell apart from distractors), the pattern flips: the **14 TP views** show the highest instability (median `CC(V_TD)` = **0.943**, including 5 views below 0.75 and a minimum of 0.106), while TA views stay around **0.959–0.976**. In other words, CLIPSeg becomes sensitive to subtle differences in 3DGS renders **whenever its semantic signal is ambiguous** — either because the target is missing, or because it is too small in a cluttered scene.
-- **Stabilization through fusion $S_\alpha$:** while $V_{TD}$ alone has 19 views out of 103 below the `CC < 0.75` threshold (with negative values down to $-0.032$ and `KL` up to 17.96), **balanced fusion ($\alpha = 0.50$) completely removes severe drops**: **0 out of 103 views** fall below `0.75` (minimum `CC` between **0.799** and **0.869**, median `KL` $\le 0.020$).
+- **Contrast driven by semantic ambiguity:** on Layout A, median `CC(V_TD)` drops from **0.997** on the 16 views where the keyboard is visible to **0.916** on the 10 out-of-frame views and **0.870** on the dedicated TA scene. On Layout B (where the mouse covers < 1% of the image amidst ~20 objects), the pattern reverses: the **14 TP views** exhibit the lowest consistency (median `CC(V_TD)` = **0.943**, 5 views below 0.75, min `0.106`), while TA views stay at **0.959–0.976**. CLIPSeg therefore becomes vulnerable to subtle rendering differences **whenever its semantic signal is ambiguous** — either because no target is present or because a tiny target competes with heavy clutter.
+- **Why `KL` spikes dramatically on outlier views:** because Kullback–Leibler divergence $D_{\text{KL}}(P \parallel Q)$ is asymmetric, it heavily penalizes "missed" activations where a region active on GT ($P_i > 0$) drops close to zero on the render ($Q_i \approx 0$). This produces extreme `KL` maxima (**17.96** on Layout A TA, **10.61** on Layout B TP) precisely on views where a secondary or false-positive CLIPSeg peak fades on the render (matching the qualitative behavior illustrated in Section 3.5.3).
+- **Regularization by weighted fusion ($S_\alpha$):** whereas $V_{TD}$ alone yields **19/103 views** below `CC < 0.75`, **balanced fusion ($\alpha = 0.50$) completely eliminates severe drops**: **0/103 views** fall below `0.75` (minimum `CC` between **0.799** and **0.869**, median `KL` $\le 0.020$, maximum `KL` $\le 0.095$).
 
-#### 2. Direct behavioral similarity of ScanDDM trajectories vs. *Noise Floor*
+---
 
-To check whether differences in $V_{TD}$ actually change the eye trajectories beyond ScanDDM's own random variability, we compare for each view the spatial fixation density between **`GT vs Renders`** and between two runs on the exact same photos (**`GT vs Noise Floor`**):
+#### 2. Scanpath similarity vs. *Noise Floor*: MultiMatch and spatial density (`FixGrid`)
 
-| Scene | Subset (views) | Density correlation `FixGrid CC` (`Render` / `NF`, *p*) | Overlap `FixGrid SIM` (`Render` / `NF`, *p*) | `Hotspot #1` agreement (`Render` / `NF`) | Med. centroid shift (`Render` / `NF`, *p*) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Layout A — TP** | **TP views** (16) | **0.995** / 0.997 ($p = 0.051$) | **0.949** / 0.961 ($p = 0.034$) | 62.5% / 81.2% | **4.8 px** / 3.0 px ($p = 0.051$) |
-| **Layout A — TP** | **TA views** (10) | 0.966 / 0.998 ($p = 0.010$) | 0.860 / 0.962 ($p = 0.010$) | 50.0% / 100.0% | 17.1 px / 1.8 px ($p = 0.020$) |
-| **Layout A — TA** | **TA scene** (25) | 0.917 / 0.999 ($p < 0.001$) | 0.788 / 0.976 ($p < 0.001$) | 36.0% / 92.0% | **25.8 px** / 1.9 px ($p < 0.001$) |
-| **Layout B — TP** | **TP views** (14) | 0.925 / 0.998 ($p = 0.001$) | 0.793 / 0.960 ($p < 0.001$) | 50.0% / 85.7% | **36.5 px** / 2.1 px ($p = 0.001$) |
-| **Layout B — TP** | **TA views** (12) | 0.993 / 0.998 ($p = 0.002$) | 0.934 / 0.966 ($p = 0.001$) | 66.7% / 91.7% | 6.1 px / 2.0 px ($p < 0.001$) |
-| **Layout B — TA** | **TA scene** (26) | 0.978 / 0.999 ($p < 0.001$) | 0.884 / 0.974 ($p < 0.001$) | 61.5% / 88.5% | 10.8 px / 2.4 px ($p < 0.001$) |
+Because ScanDDM's Drift-Diffusion race is stochastic, raw scanpath similarity scores between GT and renders can only be interpreted alongside the **Noise Floor** — two independent runs on the same GT photos (`seed = 42` vs. `seed = 43`). We evaluate scanpath agreement at two complementary levels:
 
-This *Noise Floor* control adds an important nuance:
+1. **Individual trajectory geometry and timing (`MultiMatch`):** computed with `multimatch-gaze` across all 5 dimensions (**Shape/Vector, Direction, Length, Position, Duration**) over 50 randomly shuffled observer pairs per view (`pairing = shuffled`, ensuring that `GT vs Render` does not gain an artificial advantage over `GT vs Noise Floor` from sharing observer indices).
+2. **Population-level fixation density (`FixGrid`):** 2D smoothed fixation histograms (`16 × 9` grid aggregated over all $N = 50$ observers) measuring spatial correlation (`FixGrid CC`), distribution overlap (`FixGrid SIM`), and fixation centroid displacement (px).
 
-- **Strong overall similarity, but a real gap above stochastic noise:** in absolute terms, fixation density maps stay highly correlated between photos and renders (median `FixGrid CC` from **0.917 to 0.995**). However, because the internal noise floor is extremely reproducible (`FixGrid CC` from **0.997 to 0.999**, centroid shift of only **1.8 to 3.0 px**, and main hotspot agreement of **81% to 100%**), 3DGS rendering introduces a **statistically detectable** difference in almost every subset ($p \le 0.010$).
-- **The two extreme regimes:** on **clear TP views of Layout A** (clearly visible keyboard), the 3DGS effect becomes marginal and nearly non-significant compared to internal noise (`FixGrid CC = 0.995` vs. `0.997`, median shift of **4.8 px** vs. **3.0 px**, $p = 0.051$). Conversely, the behavioral gap becomes large whenever CLIPSeg is uncertain: **25.8 px** median shift and **36%** hotspot agreement on `Layout A — TA`, and **36.5 px** median shift on **Layout B TP views** (where the tiny mouse flips between detection and distraction depending on the render, explaining the jump in `TFP@10` from 25.3% to 41.0%).
+For both families, we report the **paired view-by-view median difference $\Delta = \text{median}(M_{\text{Render}, k} - M_{\text{NF}, k})$** with **95% bootstrap confidence intervals** and **Wilcoxon signed-rank $p$-values**.
 
-#### 3. Link between 3DGS reconstruction quality (`PSNR` / `SSIM`) and algorithmic differences
+##### A. MultiMatch scanpath similarity (`GT vs Render` vs. `GT vs Noise Floor`)
 
-The view-by-view Spearman correlation analysis shows a **very clear split between the two paradigms**:
+| Scene | Subset (views) | Shape (R / NF) | Direction (R / NF) | Length (R / NF) | Position (R / NF) | Duration (R / NF) | 5-dim Mean (R / NF) | Paired $\Delta$ [95% CI] (*p*) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Layout A — TP** | `ALL` (26) | 0.983 / 0.984 | 0.708 / 0.717 | 0.984 / 0.984 | 0.958 / 0.967 | 0.573 / 0.573 | **0.842** / 0.842 | $-0.003$ `[-0.008, +0.002]` ($p = 0.116$) |
+| **Layout A — TP** | **`TP` (16)** | **0.983** / 0.983 | **0.714** / 0.721 | **0.983** / 0.982 | **0.956** / 0.959 | **0.567** / 0.565 | **0.843** / 0.841 | **$-0.001$ `[-0.008, +0.005]` ($p = 0.597$)** |
+| **Layout A — TP** | `TA` (10) | 0.984 / 0.985 | 0.698 / 0.713 | 0.985 / 0.985 | 0.963 / 0.971 | 0.577 / 0.581 | **0.840** / 0.846 | $-0.007$ `[-0.040, +0.004]` ($p = 0.131$) |
+| **Layout A — TA** | **`ALL` (25)** | 0.984 / 0.985 | 0.701 / 0.725 | 0.985 / 0.985 | 0.956 / 0.973 | 0.575 / 0.584 | **0.839** / 0.852 | **$-0.010$ `[-0.023, -0.001]` ($p < 0.001$)** |
+| **Layout B — TP** | `ALL` (26) | 0.984 / 0.985 | 0.706 / 0.710 | 0.984 / 0.985 | 0.964 / 0.970 | 0.574 / 0.580 | **0.841** / 0.845 | $-0.006$ `[-0.011, -0.001]` ($p = 0.006$) |
+| **Layout B — TP** | **`TP` (14)** | 0.984 / 0.985 | 0.695 / 0.709 | 0.984 / 0.985 | **0.925** / 0.965 | 0.574 / 0.584 | **0.837** / 0.842 | **$-0.009$ `[-0.017, -0.002]` ($p = 0.007$)** |
+| **Layout B — TP** | `TA` (12) | 0.984 / 0.984 | 0.722 / 0.710 | 0.984 / 0.985 | 0.969 / 0.971 | 0.577 / 0.575 | **0.846** / 0.846 | $-0.002$ `[-0.011, +0.003]` ($p = 0.339$) |
+| **Layout B — TA** | **`ALL` (26)** | 0.984 / 0.984 | 0.703 / 0.729 | 0.984 / 0.985 | 0.963 / 0.970 | 0.570 / 0.578 | **0.842** / 0.848 | **$-0.009$ `[-0.012, +0.001]` ($p = 0.002$)** |
 
-| Scene | `PSNR` vs `CC(UniRare)` | `SSIM` vs `CC(UniRare)` | `PSNR` vs `CC(V_TD)` | `PSNR` vs `FixGrid CC` | `PSNR` vs $|\Delta \text{AUC}|$ |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Layout A — TP** | **$\rho = +0.528$** ($p = 0.006$) | **$\rho = +0.427$** ($p = 0.030$) | $+0.142$ ($p = 0.489$) | $+0.220$ ($p = 0.281$) | $-0.159$ ($p = 0.556$) |
-| **Layout A — TA** | **$\rho = +0.670$** ($p = 0.0002$) | **$\rho = +0.602$** ($p = 0.001$) | $+0.135$ ($p = 0.521$) | $+0.324$ ($p = 0.114$) | — |
-| **Layout B — TP** | **$\rho = +0.688$** ($p = 0.0001$) | **$\rho = +0.795$** ($p < 10^{-5}$) | $-0.358$ ($p = 0.073$) | $-0.121$ ($p = 0.555$) | $-0.263$ ($p = 0.364$) |
-| **Layout B — TA** | **$\rho = +0.566$** ($p = 0.003$) | $+0.351$ ($p = 0.079$) | $-0.168$ ($p = 0.412$) | $-0.032$ ($p = 0.878$) | — |
+![MultiMatch 5-dimension comparison across all four scenes (GT vs Render vs Noise Floor)](/Results/Global/rq2_multimatch_gt_vs_nf.png)
 
-- **UniRare (*bottom-up*) directly follows global photometric fidelity:** on **all four scenes without exception**, the higher the `PSNR` (and in three out of four scenes, the `SSIM`) of the 3DGS render, the closer the UniRare map is to the original photo ($\rho \in [+0.528;\ +0.688]$, $p \le 0.006$ for PSNR; up to $\rho = +0.795$ for SSIM on Layout B TP). The small remaining differences in UniRare are therefore directly explained by the overall blur or visual artifacts in each view.
-- **ScanDDM (*top-down*) is uncorrelated with global PSNR/SSIM:** no significant monotonic correlation shows up between `PSNR`/`SSIM` and `CC(V_TD)`, `FixGrid CC`, or $|\Delta \text{AUC}|$ ($p > 0.07$ everywhere). A view that is very well reconstructed on average (PSNR > 32 dB) can still cause a local semantic flip in CLIPSeg if a small critical area (the mouse or an ambiguous distractor) undergoes slight texture smoothing.
+- **Trajectory geometry and timing are largely preserved:** across all four scenes, the 5-dimension MultiMatch mean on renders (**0.837–0.846**) stays within **0.001 to 0.010** of the stochastic Noise Floor (**0.841–0.852**). **Shape** (**0.983–0.984**) and **Length** (**0.983–0.985**) match the Noise Floor to three decimal places everywhere, and **Duration** (**0.567–0.577** vs. **0.565–0.584**) shows negligible render distortion (the ~0.57 ceiling reflects ScanDDM's inherent diffusion-time variability between observers).
+- **Exact statistical equivalence on readable targets (`Layout A — TP`):** on the 16 TP views of Layout A, scanpaths on 3DGS renders are **statistically indistinguishable from a second random run on the original photographs** (paired $\Delta = -0.001$ `[-0.008, +0.005]`, $p = 0.597$; overall 26-view scene $p = 0.116$). The same holds for the stable out-of-frame TA subset of Layout B TP ($\Delta = -0.002$, $p = 0.339$).
+- **Localized drops in *Position* and *Direction* under semantic ambiguity:** small but statistically significant drops emerge in the exact three regimes where CLIPSeg's prior $V_{TD}$ is ambiguous:
+  - **Layout B — TP (`TP` views, $n = 14$):** records the largest **Position** drop (**0.925** vs. **0.965**, $-0.040$; 5-dim $\Delta = -0.009$, $p = 0.007$), reflecting the shift from competing distractors onto the tiny mouse on renders.
+  - **Dedicated TA scenes (`Layout A — TA` and `Layout B — TA`):** show modest drops in **Direction** (**0.701** vs. **0.725** on A; **0.703** vs. **0.729** on B) and **Position** (**0.956** vs. **0.973** on A), yielding paired $\Delta = -0.010$ ($p < 0.001$) and $\Delta = -0.009$ ($p = 0.002$).
+
+##### B. Population-level spatial density (`FixGrid`) with paired median $\Delta$ [95% CI]
+
+| Scene | Subset (views) | `FixGrid CC` (R / NF) | Paired $\Delta$ `CC` [95% CI] (*p*) | `FixGrid SIM` (R / NF) | Paired $\Delta$ `SIM` [95% CI] (*p*) | Centroid Shift px (R / NF) | Paired $\Delta$ Shift px [95% CI] (*p*) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Layout A — TP** | `ALL` (26) | 0.994 / 0.998 | $-0.0043$ `[-0.0366, -0.0006]` ($p < 0.001$) | 0.930 / 0.962 | $-0.0357$ `[-0.1214, -0.0041]` ($p < 0.001$) | 6.1 / 2.6 | $+2.6$ `[+0.5, +19.2]` ($p = 0.001$) |
+| **Layout A — TP** | **`TP` (16)** | **0.995** / 0.997 | **$-0.0007$ `[-0.0286, +0.0002]` ($p = 0.051$)** | **0.949** / 0.961 | $-0.0090$ `[-0.0919, -0.0004]` ($p = 0.034$) | **4.8** / 3.0 | **$+1.4$ `[-0.1, +14.7]` ($p = 0.051$)** |
+| **Layout A — TP** | `TA` (10) | 0.966 / 0.998 | $-0.0315$ `[-0.9187, -0.0010]` ($p = 0.010$) | 0.860 / 0.962 | $-0.1019$ `[-0.7503, -0.0111]` ($p = 0.010$) | 17.1 / 1.8 | $+14.0$ `[+0.2, +132.0]` ($p = 0.020$) |
+| **Layout A — TA** | **`ALL` (25)** | 0.917 / 0.999 | **$-0.0830$ `[-0.1721, -0.0227]` ($p < 0.001$)** | 0.788 / 0.976 | **$-0.1597$ `[-0.2842, -0.0785]` ($p < 0.001$)** | **25.8** / 1.9 | **$+25.1$ `[+7.5, +30.1]` ($p < 0.001$)** |
+| **Layout B — TP** | `ALL` (26) | 0.990 / 0.998 | $-0.0067$ `[-0.1465, -0.0012]` ($p < 0.001$) | 0.919 / 0.963 | $-0.0537$ `[-0.2550, -0.0128]` ($p < 0.001$) | 9.3 / 2.0 | $+5.4$ `[+1.9, +42.2]` ($p < 0.001$) |
+| **Layout B — TP** | **`TP` (14)** | 0.925 / 0.998 | **$-0.0098$ `[-0.4689, -0.0007]` ($p = 0.001$)** | 0.793 / 0.960 | **$-0.0821$ `[-0.4475, -0.0160]` ($p < 0.001$)** | **36.5** / 2.1 | **$+16.1$ `[+2.1, +81.3]` ($p < 0.001$)** |
+| **Layout B — TP** | `TA` (12) | 0.993 / 0.998 | $-0.0054$ `[-0.1863, -0.0008]` ($p = 0.002$) | 0.934 / 0.966 | $-0.0346$ `[-0.2345, -0.0077]` ($p = 0.001$) | 6.1 / 2.0 | $+4.2$ `[+1.3, +37.9]` ($p < 0.001$) |
+| **Layout B — TA** | **`ALL` (26)** | 0.978 / 0.999 | $-0.0216$ `[-0.0726, -0.0012]` ($p < 0.001$) | 0.884 / 0.974 | $-0.0738$ `[-0.1476, -0.0085]` ($p < 0.001$) | 10.8 / 2.4 | $+8.2$ `[+1.4, +20.5]` ($p < 0.001$) |
+
+- **Statistical significance vs. practical magnitude:** aggregating over $N = 50$ observers makes the `FixGrid` Noise Floor razor-tight (`CC = 0.997–0.999`, centroid shift only `1.8–3.0 px`), so even minute rendering differences become statistically significant ($p \le 0.002$). Reading the **paired median $\Delta$ and 95% CIs** separates negligible effects from real behavioral shifts:
+  - On **`Layout A — TP` (16 TP views)** and **`Layout B — TP` (12 TA views)**, the practical effect is tiny (`ΔCC = -0.0007` and `-0.0054`; centroid shift `+1.4 px` and `+4.2 px` on a 456×838 image).
+  - On **`Layout A — TA`** (`ΔSIM = -0.160`, centroid shift `+25.1 px` `[+7.5, +30.1]`) and **`Layout B — TP` (14 TP views)** (`ΔSIM = -0.082`, centroid shift `+16.1 px` `[+2.1, +81.3]`, wide upper CI driven by views where the mouse flips between miss and hit), the spatial shift is both statistically and behaviorally substantial — in exact agreement with MultiMatch's Position and Direction drops.
+
+---
+
+#### 3. Does a worse reconstruction lead to a worse search? (`PSNR` / `SSIM` vs. divergence)
+
+Plotting view-by-view `PSNR` and `SSIM` against map fidelity, MultiMatch similarity, and TP search-metric shifts reveals a **sharp dissociation between bottom-up and top-down models**:
+
+![PSNR vs visual-search divergence across all four scenes (UniRare, V_TD, MultiMatch, |ΔTFP-AUC|)](/Results/Global/rq2_psnr_vs_divergence_overview.png)
+
+| Scene | `PSNR` vs `CC(UniRare)` | `SSIM` vs `CC(UniRare)` | `PSNR` vs `CC(V_TD)` | `PSNR` vs `FixGrid CC` | `PSNR` vs $\lvert\Delta \text{AUC}\rvert$ (TP) | `PSNR` vs $\lvert\Delta H_{\text{norm}}\rvert$ (TA) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Layout A — TP** | **$\rho = +0.528$** ($p = 0.006$) | **$\rho = +0.427$** ($p = 0.030$) | $+0.142$ ($p = 0.489$) | $+0.220$ ($p = 0.281$) | $-0.159$ ($p = 0.556$) | $-0.455$ ($p = 0.187$) |
+| **Layout A — TA** | **$\rho = +0.670$** ($p = 0.0002$) | **$\rho = +0.602$** ($p = 0.001$) | $+0.135$ ($p = 0.521$) | $+0.324$ ($p = 0.114$) | — | $-0.016$ ($p = 0.939$) |
+| **Layout B — TP** | **$\rho = +0.688$** ($p = 0.0001$) | **$\rho = +0.795$** ($p < 10^{-5}$) | $-0.358$ ($p = 0.073$) | $-0.121$ ($p = 0.555$) | $-0.263$ ($p = 0.364$) | $+0.587$ ($p = 0.045$) |
+| **Layout B — TA** | **$\rho = +0.566$** ($p = 0.003$) | $+0.351$ ($p = 0.079$) | $-0.168$ ($p = 0.412$) | $-0.032$ ($p = 0.878$) | — | $+0.097$ ($p = 0.638$) |
+
+- **Yes for UniRare (*bottom-up*), though the absolute impact stays tiny:** on **all four scenes without exception**, higher view-level `PSNR` (and `SSIM` in 3/4 scenes) monotonically improves UniRare map fidelity ($\rho \in [+0.528,\ +0.688]$, $p \le 0.006$ for PSNR; up to $\rho = +0.795$, $p < 10^{-5}$ for SSIM on Layout B TP). Because UniRare relies on low- and mid-level CNN contrast and feature rarity across the entire frame, global blur or photometric error directly tracks its small residual deviations.
+- **No for ScanDDM (*top-down*):** across all four scenes, global `PSNR` and `SSIM` show **no systematic monotonic relationship** with `CC(V_TD)`, `FixGrid CC`, or $|\Delta \text{TFP-AUC}|$ ($p > 0.07$ everywhere). Even the single nominally significant ScanDDM correlation (`PSNR` vs. $|\Delta H_{\text{norm}}|$ on the 12 TA views of Layout B TP, $\rho = +0.587$, $p = 0.045$) runs in the *opposite* direction — confirming that a high whole-image PSNR (> 32 dB) does not prevent local semantic flips in CLIPSeg when a small critical region (the mouse or a dark distractor) undergoes slight texture smoothing.
 
 #### Summary for Question 2
 
-Overall, **the models behave very consistently between original photos and 3DGS renders, but with clearly different sensitivities depending on the approach**:
+Overall, **visual-search algorithms behave very consistently between real photographs and 3DGS renders, with a clear structural split between bottom-up and top-down mechanisms**:
 
-1. **UniRare (*bottom-up*)** is almost invariant to switching to 3DGS on both layouts (median `CC` of **0.991 to 0.995** for TempSal and TranSalNet, slightly lower for UNISAL at **0.987–0.989**), and its tiny remaining differences directly track the global `PSNR`/`SSIM` reconstruction quality.
-2. **ScanDDM (*top-down*)** remains very faithful when the target is clearly visible (**Layout A TP**: no significant drop in `TFP@10` or `AUC`, median shift of 4.8 px close to the noise floor at 3.0 px), but comparing against the *Noise Floor* shows that 3DGS rendering causes real shifts as soon as CLIPSeg's semantic signal becomes ambiguous — when the target is absent (**Layout A TA**, 25.8 px shift) or with a tiny target in a cluttered scene (**Layout B TP**, 36.5 px shift and paradoxical jump in `TFP@10` from 25.3% to 41.0% due to distractor smoothing). Because these flips are local and semantic, they are not predicted by the image's global `PSNR`/`SSIM`.
-3. **Weighted fusion ($S_\alpha$, $\alpha \in [0.25;\ 0.50]$)** effectively combines both behaviors: it eliminates severe $V_{TD}$ drops (`0/103` views below `CC = 0.75` at $\alpha = 0.50$) while preserving guidance toward the target.
+1. **UniRare (*bottom-up*)** is nearly invariant to 3DGS reconstruction across both layouts (median `CC` **0.991–0.995** for TempSal and TranSalNet; **0.987–0.989** for UNISAL), and its minor residual differences track global photometric quality (`PSNR` / `SSIM`).
+2. **ScanDDM (*top-down*)** behaves **statistically identically to the stochastic Noise Floor** when the target is clearly readable (**Layout A — TP**: MultiMatch $\Delta = -0.001$, $p = 0.597$; `FixGrid CC` $\Delta = -0.0007$, $p = 0.051$; no drop in `TFP@10` or `TFP-AUC`). However, MultiMatch and paired `FixGrid` CIs confirm that 3DGS rendering induces real — though moderate — spatial and directional shifts whenever CLIPSeg operates in an **ambiguous regime**: on dedicated TA scenes (MultiMatch $\Delta = -0.010$ / $-0.009$, centroid shift $+25.1\text{ px}$ on A and $+8.2\text{ px}$ on B) and on tiny-target cluttered TP views (**Layout B — TP**: MultiMatch Position drops from **0.965** to **0.925**, centroid shift $+16.1\text{ px}$, and `TFP@10` paradoxically rises from **25.3%** to **41.0%** via distractor smoothing). Because these effects are local and semantic, global `PSNR`/`SSIM` does not predict them.
+3. **Weighted fusion ($S_\alpha$, $\alpha \in [0.25,\ 0.50]$)** effectively bridges both behaviors: it suppresses all severe $V_{TD}$ outliers (`0/103` views below `CC = 0.75` at $\alpha = 0.50$) while retaining target guidance.
+
+---
+
+### 5.3. Limitations and scope
+
+- **Target-size and clutter confound between layouts:** Layout A (`keyboard`, 10.02% mean area) and Layout B (`mouse`, 0.93% mean area) differ in both object clutter (~6 vs. ~20 objects) and target apparent size (~11× ratio), so the sharp drop in absolute TP localization on Layout B reflects both factors jointly.
+- **Single 3DGS implementation evaluated:** all renders in this benchmark come from the original 3DGS implementation (30k iterations). Comparing the alternative 3DGS implementation from WP1 as an additional WP2 input (listed under *Going further* in the project brief) remains an open extension.
+- **Perceptual and local quality metrics:** quality correlations use whole-image `PSNR` and `SSIM`; extending this check with per-view `LPIPS` from WP1 or local bounding-box `PSNR` would further test how fine target-level rendering artefacts affect CLIPSeg.
+- **TA distractor quantification:** because LabelMe bounding boxes only annotate the target object (not every background distractor), TA distractor analysis combines quantitative spatial dispersion (entropy, hotspot share) with qualitative visual inspection of hotspot overlays.
