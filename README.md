@@ -199,9 +199,9 @@ As shown in the following images, the target lies within the bounding box in the
 
 
 
-# WP2 — Algorithmic Visual Search Benchmark (UniRare & ScanDDM)
+## Algorithmic Visual Search Benchmark (UniRare & ScanDDM)
 
-## 1. Goal of the module
+### 1. Goal of the module
 
 The goal of this module is to evaluate models that simulate the human eye during a visual object search task. We take into account the prompt (the requested object), as well as the distractors present in the image. The models are run (without retraining) on two types of images: *Ground Truth* (GT), which are real photographs, and *Renders* (R), which are 3DGS renders.
 To do this, we use two image analysis approaches:
@@ -214,7 +214,7 @@ To do this, we use two image analysis approaches:
 
 ![ScanDDM result image (GT / R)](/Results/ScanDDM/00000_keyboard_gt_vs_render.png)
 
-### Research questions
+#### Research questions
 
 Two research questions guide the rest of this chapter:
 
@@ -223,13 +223,13 @@ Two research questions guide the rest of this chapter:
 
 ---
 
-## 2. UniRare (*Bottom-Up*)
+### 2. UniRare (*Bottom-Up*)
 
 ![UniRare diagram](/assets/Unirare.jpeg)
 
 The diagram above shows how UniRare works. For this model, we use pre-trained models such as UNISAL, TempSal, and TranSalNet to create the saliency map as well as the *feature maps*.
 
-### 2.1. Description
+#### 2.1. Description
 
 UniRare is a *bottom-up* saliency model used to highlight the elements of an image that are most likely to attract the eye. It takes as input individual real images taken with a phone, which make up the *Ground Truth* ($I_k$ in the diagram), or rasterized images from WP1 ($\hat{I}_k$ in the diagram). It outputs a saliency map $S_{BU}$, which is a 2D matrix.
 
@@ -239,7 +239,7 @@ UniRare is a *bottom-up* saliency model used to highlight the elements of an ima
 - **The *feature maps*** are 2D detection maps produced by a network filter. By analogy, for a standard image, three channels overlap: red, green, and blue, where the "Red" channel only indicates elements containing red.
 The *feature maps* selected for `RarityNetwork` come from intermediate layers (for example, all *feature maps* from layers 3, 4, and 5).
 
-### 2.2. How the host model works
+#### 2.2. How the host model works
 
 ![Host model diagram](/assets/host-model.jpeg)
 
@@ -267,11 +267,11 @@ Finally, UniRare resizes and min-max normalizes both the host decoder's saliency
 
 Although all four pre-trained host models (**UNISAL**, **TempSal**, **TranSalNetDense**, and **TranSalNetRes**) are evaluated quantitatively in our experiments, we illustrate this section qualitatively with **TranSalNetDense** (whose **DenseNet** encoder reuses features across layers to provide rich multi-scale *feature maps* to `RarityNetwork`, while its **Transformer** blocks capture global scene context), and we use **TempSal** (`saliency_Itti`) as the reference *bottom-up* map when fusing with ScanDDM (section 4).
 
-### 2.3. UniRare pipeline implementation (Kaggle notebook)
+#### 2.3. UniRare pipeline implementation (Kaggle notebook)
 
 This subsection describes the implementation used on Kaggle (dedicated notebook `unirare-final.ipynb` as well as the UniRare module of the full pipeline) to run the four host models, compare the maps between real photos and 3DGS renders, and then evaluate localization against the annotations.
 
-#### Environment, dependencies, and configuration
+##### Environment, dependencies, and configuration
 
 The notebook clones the UniRare repository, installs its dependencies, and loads the pre-trained weights without retraining. The main libraries used are **PyTorch** (loading and GPU inference of the networks), **OpenCV / Pillow** (reading and resizing), **NumPy** (handling `.npy` maps), **Pandas** (organizing tables and exporting CSVs), and **Matplotlib** (visualizations).
 
@@ -289,7 +289,7 @@ The main configuration parameters are centralized:
 
 Four image sets are declared: `LayoutA_TP`, `LayoutA_TA`, `LayoutB_TP`, and `LayoutB_TA`, each paired across two conditions: real photographs (**GT**) and 3DGS renders (**R** / `RENDER`).
 
-#### Data organization, inference, and normalization
+##### Data organization, inference, and normalization
 
 Helper functions (`images_in`, `frame_key`, `safe_key`, `image_index`, `map_path`) build a relative key per view to strictly pair each GT photo, its 3DGS render, and the generated maps.
 
@@ -302,7 +302,7 @@ The `inference()` function loops through the four models, the four datasets, the
 
 A dedicated step (`minmax()` and `normalize_all()`) then creates a normalized copy in $[0, 1]$ of the `MAP_KIND` maps inside `NORM_ROOT` (returning an all-zero map if the input map is constant to avoid division by zero), without overwriting the raw maps.
 
-#### GT / Render comparison and evaluation with JSON annotations
+##### GT / Render comparison and evaluation with JSON annotations
 
 - **GT vs Render consistency (`evaluate()` / `pair_metrics()`):** on each common pair of views `(GT, R)`, the maps are brought to the same resolution (resizing the R map to GT if needed) and compared using three standard metrics: **CC** (*Correlation Coefficient*), **SIM** (*Similarity*), and **KL** (*Kullback–Leibler divergence*, directional `KL_GT_to_RENDER`). Missing pairs are logged in `missing_pairs.csv`; scores are exported per view (`metrics_per_frame.csv`) and aggregated (`summary_by_dataset_model.csv`).
 - **Evaluation using annotations (`evaluate_annotations()` / `target_scores()`):** 2D annotations in **LabelMe** format (`shapes` field containing `label`, `points`, `shape_type`, as well as `imagePath`, `imageWidth`, and `imageHeight`) are matched to `LayoutA_TP` and `LayoutB_TP`. For each bounding box converted to `(x_min, y_min, x_max, y_max)`, the pipeline computes:
@@ -312,7 +312,7 @@ A dedicated step (`minmax()` and `normalize_all()`) then creates a normalized co
   - **Box area fraction** (denoted $\text{Area}_{\text{box}}$ in section 5): fraction of the image area occupied by the box.
 - **Handling views without an annotated box:** out of the **52 JSON files** inspected, **30 contain at least one rectangle** and **22 have an empty `shapes` list** (object out of frame or occluded). Files without a box are not given an artificial zero: they are separated into `annotation_no_boxes.csv` and excluded from the per-box localization averages (while `annotation_unresolved.csv` only logs actual reading or matching errors).
 
-#### Execution order, outputs, and reproducibility notes
+##### Execution order, outputs, and reproducibility notes
 
 The pipeline runs in the following order: image inventory $\rightarrow$ UniRare inference $\rightarrow$ GT/R comparison $\rightarrow$ normalization $\rightarrow$ evaluation on annotations $\rightarrow$ ZIP archiving (`wp2_results.zip`).
 
@@ -328,7 +328,7 @@ The pipeline runs in the following order: image inventory $\rightarrow$ UniRare 
 1. **Very high GT / Render consistency:** *bottom-up* saliency maps are very close between real photos and 3DGS renders; among the four tested architectures, **UNISAL** shows slightly lower consistency scores than **TempSal**, **TranSalNetDense**, and **TranSalNetRes**.
 2. **Careful interpretation of *bottom-up* localization:** checking whether the maximum lands on the target relies on *Peak hit* (*Max-in-box*), and checking saliency concentration relies on *Target mass* ($\text{Mass}_{\text{box}}$), but these values must always be put into perspective with the box area (`Box area fraction`) — a large box naturally captures more mass even without target guidance.
 
-### 2.4. Results and qualitative analysis
+#### 2.4. Results and qualitative analysis
 
 Here are three representative examples from the test views (left: *Ground Truth* image $I_k$; right: 3DGS render $\hat{I}_k$):
 
@@ -350,13 +350,13 @@ In this third view, saliency is clearly focused on the high-contrast object in t
 
 ---
 
-## 3. ScanDDM (*Top-Down*)
+### 3. ScanDDM (*Top-Down*)
 
 ![ScanDDM diagram](/assets/scanDDM.jpeg)
 
 The diagram above shows how ScanDDM works. Unlike UniRare, this framework uses a *top-down* approach: it combines a *zero-shot* segmentation model (**CLIPSeg**) with a stochastic **Drift-Diffusion race** process to simulate the visual scanpath of an observer looking for a specific object in a scene.
 
-### 3.1. Description
+#### 3.1. Description
 
 ScanDDM is a *top-down* visual search model that simulates how the human eye explores an image when it has a specific goal in mind. It takes as input a pair made of an image — either a real *Ground Truth* photograph ($I_k$) or a 3DGS render from WP1 ($\hat{I}_k$) — and a **text prompt** naming the target object (for example *"cup"* or *"keyboard"*). It produces two complementary outputs: a semantic prior map $V_{TD}$ and a set of simulated *scanpaths* $\{(x_t, y_t, d_t)\}$ for $N$ virtual observers.
 
@@ -366,7 +366,7 @@ ScanDDM is a *top-down* visual search model that simulates how the human eye exp
 - **A *scanpath* (visual path)** is an ordered chronological sequence of fixations $\{(x_t, y_t, d_t)\}_{t=1}^{T}$, where $(x_t, y_t)$ is the position of the $t$-th fixation in the image and $d_t$ is its duration. While a saliency map summarizes *where* attention goes statically, the *scanpath* models the **temporal dynamics** of searching until the target is found.
 - ***Zero-shot* segmentation** means outlining objects pixel by pixel from a simple text prompt, without retraining, even for categories that were never annotated during segmentation training.
 
-### 3.2. CLIP & CLIPSeg
+#### 3.2. CLIP & CLIPSeg
 
 To look a bit closer at how ScanDDM works internally, here is the role of its *zero-shot* segmentation block.
 
@@ -374,7 +374,7 @@ To look a bit closer at how ScanDDM works internally, here is the role of its *z
 
 **CLIPSeg** adapts *CLIP* to dense pixel-by-pixel prediction: it keeps CLIP's encoder frozen — preserving its *zero-shot* semantic understanding — and adds a *Transformer*-based decoder conditioned on the prompt, which outlines the object area and produces the prior map $V_{TD}$.
 
-### 3.3. How ScanDDM works
+#### 3.3. How ScanDDM works
 
 This *workflow* is applied identically to *Ground Truth* images ($I_k$) and 3DGS renders ($\hat{I}_k$), with the same target prompts and a **fixed random seed** to ensure reproducible simulations.
 
@@ -400,11 +400,11 @@ The pipeline runs in **4 steps**:
 
 4. **Aggregation over $N$ simulated observers:** the loop (steps 2 and 3) repeats until the simulated observation time runs out (`experiment_dur = 4.5` s). Since the Drift-Diffusion process is stochastic, the simulation is run for **$N = 50$ virtual observers** (with a fixed seed) per view and per prompt, in order to reliably estimate the search statistics later evaluated on the *scanpaths* ($TFP(k)$ curve, average number of fixations, and time to target).
 
-### 3.4. ScanDDM pipeline implementation (Kaggle notebook)
+#### 3.4. ScanDDM pipeline implementation (Kaggle notebook)
 
 Just like the UniRare pipeline (section 2.3), running ScanDDM follows the same logic of reproducible inference without retraining, strict GT/R pairing, and quantitative evaluation on the same annotations.
 
-#### Environment, dependencies, and configuration
+##### Environment, dependencies, and configuration
 
 The Kaggle notebook clones the `scanDDM` repository and relies on **PyTorch (CUDA)**, **CLIPSeg / Transformers**, **NumPy**, **SciPy** (Wilcoxon tests and Spearman correlation), **Pandas**, **Pillow**, and **Matplotlib**. Because the simulations are heavy on CPU, execution is parallelized using isolated *workers* spread across the available GPUs (e.g., 4 *workers* on Kaggle T4 $\times 2$) to avoid CUDA conflicts.
 
@@ -419,7 +419,7 @@ The main simulation parameters are centralized:
 | `LAYOUT` / `TARGET_CONDITION` / `SPLIT` | Selection of the four sets (`LayoutA_TP`, `LayoutA_TA`, `LayoutB_TP`, `LayoutB_TA`) on the `test` (or `training`) split. |
 | `MARGIN_PX` / `MAX_K` / `ENTROPY_GRID_SHAPE` | Evaluation parameters: fixed margin `15` px (sensitivity `[5, 10, 15, 20, 30]`), budget `k = 10`, TA grid `(16, 9)`. |
 
-#### Data organization, simulation, and normalization
+##### Data organization, simulation, and normalization
 
 As with UniRare, GT and R views are aligned by filename and checked for exact resolution ($457 \times 838$ px). For each view and each condition (`gt`, `renders`, as well as `gt_noisefloor` on GT with `SEED_NOISE_FLOOR`), the pipeline resets the random seed before running the simulation and saves:
 
@@ -429,18 +429,18 @@ As with UniRare, GT and R views are aligned by filename and checked for exact re
 
 A smart resume feature automatically skips views that have already been computed. Before weighted fusion (section 4), each $V_{TD}$ map is bilinearly resized to the native image resolution and min-max normalized to $[0, 1]$, just like $S_{BU}$.
 
-#### GT / Render comparison and evaluation with JSON annotations
+##### GT / Render comparison and evaluation with JSON annotations
 
 The evaluation follows the exact same two-part structure as UniRare:
 
 - **GT vs Render consistency:** the $V_{TD}$ maps ($\alpha = 0$ case) and the fused maps $S_\alpha$ are compared view by view between GT and R using the same **CC**, **SIM**, and **KL** metrics (median and 95% *bootstrap* CI), complemented by paired **Wilcoxon** tests on search performance and a comparison against the ***Noise Floor***.
 - **Evaluation using LabelMe annotations:** the pipeline uses the same LabelMe JSON files as UniRare. On `TP` scenes, each view containing a box matching the layout's prompt (`keyboard` for A, `mouse` for B) is evaluated as **TP** (*scanpath* metrics $TFP(k)$, $TFP\text{-}AUC$, fixations/time on successful trials, and map metrics $\text{Mass}_{\text{box}}$, enrichment, *Max-in-box*), while views with an empty `shapes` list are automatically routed to the **TA** analysis (spatial entropy on a $16 \times 9$ grid, central bias, and attractor *hotspots*). On dedicated `TA` scenes, loading `TP` boxes is disabled so that 100% of views are evaluated as TA.
 
-#### Execution order, outputs, and reproducibility notes
+##### Execution order, outputs, and reproducibility notes
 
 The pipeline runs in order: view pairing $\rightarrow$ ScanDDM simulation (`gt`, `renders`, `gt_noisefloor`) $\rightarrow$ comparison panel export $\rightarrow$ fusion with UniRare $\rightarrow$ `CC`/`SIM`/`KL` metrics $\rightarrow$ TP & TA evaluation $\rightarrow$ ZIP report pack export.
 
-| Output (WP2 report pack) | Content |
+| Output | Content |
 | :--- | :--- |
 | `03_scanddm_gt_vs_renders/` & `07_scanpaths_json/` | 4-panel comparison boards (GT vs R) and raw trajectories `*_scans.json` (`gt`, `renders`, `gt_noisefloor`). |
 | `01_metriques_csv/map_similarity_*.csv` | `CC`, `SIM`, `KL` metrics per view and summaries by $\alpha$ (including $\alpha = 0$ for $V_{TD}$). |
@@ -452,7 +452,7 @@ The pipeline runs in order: view pairing $\rightarrow$ ScanDDM simulation (`gt`,
 1. **High GT / Render consistency, but dependent on target presence:** $V_{TD}$ maps stay almost identical between GT and R when the target is visible, but are more sensitive to small visual differences in the 3DGS render on views without a target.
 2. **Localization strongly driven by target visibility:** semantic guidance allows fast detection on most TP views, while failures mainly come from very small or steep-angle targets (an intrinsic limitation of CLIPSeg) as well as focused false positives on TA views.
 
-### 3.5. Results and qualitative analysis
+#### 3.5. Results and qualitative analysis
 
 The figures below show four representative test views for the prompt *"keyboard"* (`seed = 42`, $N = 50$ observers). From left to right, each board displays: the prior map $V_{TD}$ on the GT photo, $V_{TD}$ on the 3DGS render, and then the simulated fixations (cloud of the 50 observers in yellow and trajectory #1 in red) on GT and on the render.
 
@@ -474,7 +474,7 @@ The figures below show four representative test views for the prompt *"keyboard"
 
 ---
 
-## 4. UniRare + ScanDDM Fusion
+### 4. UniRare + ScanDDM Fusion
 
 To combine *top-down* attention (target-guided) and *bottom-up* attention (visual saliency-guided), we resize to the native resolution and then min-max normalize to $[0, 1]$ both ScanDDM's prior map ($\tilde{V}_{\text{TD}}$) and UniRare's saliency map ($\tilde{S}_{\text{BU}}$, from `TempSal/saliency_Itti`), before fusing them for five weight values using the formula:
 
@@ -490,19 +490,19 @@ The fused map $S_\alpha$ thus evolves progressively depending on the parameter $
 
 ---
 
-## 5. Analysis questions
+### 5. Analysis questions
 
 To wrap up this part of the project, we answer the two research questions asked at the start of this chapter by comparing how the models behave on real photographs (*Ground Truth*, GT) and on 3D Gaussian Splatting renders (3DGS, R) across all **103 test views** split across the four dataset configurations (**Layout A** and **Layout B**, each in **TP** and **TA** conditions).
 
 ---
 
-### 5.1. Does the algorithm find the target?
+#### 5.1. Does the algorithm find the target?
 
 To answer this first question, we evaluate how well the requested targets (**keyboard** in Layout A, **mouse** in Layout B) are localized using three complementary approaches: *top-down* guided search via simulated trajectories (**ScanDDM**), purely visual *bottom-up* saliency (**UniRare**), and the **weighted fusion** $S_\alpha$ combining both sources of information.
 
-#### Experimental protocol and metric definitions
+##### Experimental protocol and metric definitions
 
-##### 1. Shared experimental setup
+###### 1. Shared experimental setup
 
 The evaluation covers **four configurations** coming from two distinct scene arrangements (*layouts*):
 
@@ -517,7 +517,7 @@ The second layout combines **two major difficulties** compared to the first: muc
 
 Original photos (GT) and 3DGS renders (R) go through a strictly symmetrical protocol: for each view, ScanDDM simulates **$N = 50$ virtual observers** with the exact same fixed random seed in both conditions (`seed = 42`). A second independent run on the original photos (*Noise Floor*, `seed = 43`) estimates the intrinsic stochastic variability of the model — that is, the randomness inherent to the diffusion process, as opposed to deterministic behavior.
 
-##### 2. Views with target present (*Target Present*, TP)
+###### 2. Views with target present (*Target Present*, TP)
 
 - **Definition of *Target Hit*:** each visible target is bounded by a 2D bounding box $B = [x_{\min}, x_{\max}] \times [y_{\min}, y_{\max}]$ from WP1's LabelMe annotations. A simulated fixation at coordinates $(x, y)$ counts as a ***Target Hit*** when it falls inside this box expanded by a **uniform fixed margin $m = 15$ pixels** on each side:
   $$x \in [x_{\min} - m,\; x_{\max} + m] \quad \text{and} \quad y \in [y_{\min} - m,\; y_{\max} + m]$$
@@ -538,7 +538,7 @@ Original photos (GT) and 3DGS renders (R) go through a strictly symmetrical prot
   - **Global peak inside the box (*Max-in-box* / *Peak hit*):** binary indicator checking whether the global maximum $\arg\max_{(x,y)} S(x,y)$ falls inside the target box, averaged over all TP views.
   - **Target coverage at 0.5 (`Cov@0.5`):** proportion of pixels inside the box whose saliency normalized to $[0, 1]$ is at least $0.5$.
 
-##### 3. Views without visible target (*Target Absent*, TA)
+###### 3. Views without visible target (*Target Absent*, TA)
 
 When the target is absent, *Target Hit* no longer applies: instead, we evaluate how the algorithm explores the scene and which regions draw its attention.
 
@@ -549,7 +549,7 @@ When the target is absent, *Target Hit* no longer applies: instead, we evaluate 
 
 ---
 
-#### TP Results — Simulated trajectories (ScanDDM: Layout A vs Layout B)
+##### TP Results — Simulated trajectories (ScanDDM: Layout A vs Layout B)
 
 The table below summarizes ScanDDM's search performance on the **16 TP views of Layout A** (keyboard), the **14 TP views of Layout B** (mouse), and the combined total of **30 TP views**:
 
@@ -565,13 +565,13 @@ The table below summarizes ScanDDM's search performance on the **16 TP views of 
 | **Combined total (A + B)** | **3DGS Renders** | 30 (1,500) | 17.5% | 55.1% | **59.3%** | **0.563** | 1.81 / 2.0 | 0.407 s / 0.304 s | — |
 | **Combined total (A + B)** | **Noise Floor** | 30 (1,500) | 18.1% | 50.1% | **52.1%** | **0.498** | 1.72 / 2.0 | 0.372 s / 0.284 s | — |
 
-##### 1. Layout A (clean scene, "keyboard" target): fast and very reliable localization as soon as the target is readable
+###### 1. Layout A (clean scene, "keyboard" target): fast and very reliable localization as soon as the target is readable
 
 - **Fast dynamics:** a bit over a quarter of trajectories already hit the keyboard on the 1st fixation (on close-up views where the object is centered), then detection jumps by the 2nd fixation (**75.5%** on GT, **74.1%** on renders) and peaks at **76.8%** (GT) and **75.2%** (renders) within 10 fixations. On successful trials, the target is found in **1.67 fixations** on average (median of 2 fixations, or **~0.26 s**).
 - **Clear apparent size threshold:** on photos, **12 out of 16 views** (all those where the keyboard covers at least **2.9%** of the image) reach **100%** success, **1 intermediate view** (target at **1.9%**) stays partial (**28%** on GT, **26%** on renders), and **3 views** completely fail (**0%**). Those three failures systematically correspond to the smallest boxes (between **0.71%** and **1.28%** of the image, at a grazing angle), reflecting an intrinsic limitation of CLIPSeg.
 - **GT vs render equivalence and margin robustness:** paired Wilcoxon tests show no significant drop caused by 3DGS ($p = 0.496$ on AUC, $p = 0.180$ on `TFP@10`). The average gap (−1.5 points) comes almost entirely from a single view (target at 4.6%) dropping from **100% to 78%**. When varying the margin from **5 to 30 pixels**, `TFP-AUC` moves very smoothly from **0.725 to 0.764** (GT) and from **0.711 to 0.752** (renders).
 
-##### 2. Layout B (cluttered scene, "mouse" target): sharp drop due to small size and clutter, with an unexpected 3DGS render effect
+###### 2. Layout B (cluttered scene, "mouse" target): sharp drop due to small size and clutter, with an unexpected 3DGS render effect
 
 - **Sharp drop in absolute performance:** in the cluttered scene, the mouse only covers **0.93%** of the image on average (every box except one is under 1.3%, which is the exact size range that already caused Layout A to fail). The final rate `TFP@10` drops to **25.3%** on original photos (**51.5 points** lower than on Layout A, `AUC = 0.240`) and **41.0%** on 3DGS renders (`AUC = 0.379`). First-fixation detection becomes rare (**6.3%** on GT, **5.7%** on renders), and even when the mouse is found, it requires slightly more exploration (**1.84** to **2.10** fixations; **0.361 s** to **0.512 s**).
 - **A fragmented profile:** unlike the very binary Layout A, performance on Layout B is much more spread out: on GT, only **1 out of 14 views** reaches 100%, **6 views** get partial detection, and **7 views** completely fail (0%). On 3DGS renders, **3 out of 14 views** reach 100%, **6 views** are partial, and **5 views** remain at 0%.
@@ -579,7 +579,7 @@ The table below summarizes ScanDDM's search performance on the **16 TP views of 
 
 ---
 
-#### TP Results — Saliency maps (UniRare, *top-down* prior, and fusion $S_\alpha$)
+##### TP Results — Saliency maps (UniRare, *top-down* prior, and fusion $S_\alpha$)
 
 | Layout (mean target area) | Model / Weighting | Mean $\text{Mass}_{\text{box}}$ (`GT` / `R`) | Enrichment vs chance (`GT` / `R`) | Strict `Max-in-box` (`GT` / `R`) | `Max-in-box` $+15$ px (`GT` / `R`) | `Cov@0.5` (`GT` / `R`) |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -602,7 +602,7 @@ The table below summarizes ScanDDM's search performance on the **16 TP views of 
 
 ---
 
-#### TA Results — Behavior without a target (out-of-frame views and dedicated TA scenes)
+##### TA Results — Behavior without a target (out-of-frame views and dedicated TA scenes)
 
 The evaluation covers both the **views without a visible target** from the TP sequences and the **two dedicated TA sequences** (73 TA views in total):
 
@@ -617,17 +617,17 @@ The evaluation covers both the **views without a visible target** from the TP se
 - **Consistency between out-of-frame views and dedicated TA scenes:** the metrics measured on target-free views of TP scenes closely match those of the corresponding dedicated TA scenes. The cluttered Layout B shows slightly higher entropy ($H_{\text{norm}} \approx 0.32\text{--}0.36$ vs. $\approx 0.30\text{--}0.31$ on Layout A) and a slightly less dominant main hotspot, because the many objects on the desk create several competing false positives.
 - **No directional bias, but real dispersion linked to $V_{TD}$ maps:** no TA scene shows a systematic shift in entropy between photos and renders ($p \ge 0.075$). However, on the two larger dedicated TA scenes ($n = 25$ and $n = 26$), the absolute amplitude $|\Delta H_{\text{norm}}|$ between renders and photos significantly exceeds the internal variability of the *Noise Floor* ($p = 0.0003$ on Layout A; $p = 0.0007$ on Layout B), and is directly explained by occasional drops in $V_{TD}$ map consistency (significant negative Spearman correlation between `CC(V_TD)` and $|\Delta H_{\text{norm}}|$: $\rho = -0.485$, $p = 0.014$ on Layout A TA; $\rho = -0.508$, $p = 0.008$ on Layout B TA).
 
-#### Summary for Question 1
+##### Summary for Question 1
 
 Across all 30 TP views from both layouts, ScanDDM reaches **`TFP@10` = 52.7%** (`AUC = 0.505`) on photos and **59.3%** (`AUC = 0.563`) on 3DGS renders, but this average hides a **major contrast driven by target apparent size and scene clutter**. When the target is visually clear (**Layout A**, keyboard covering 10.0% of the image on average), **ScanDDM locates it accurately and quickly** (**76.8%** on GT, **75.2%** on renders, 100% on every view where the target exceeds 2.9%). On the other hand, with a **small target in a cluttered scene** (**Layout B**, mouse covering 0.93% among around twenty objects), the success rate drops to **25.3%** on photos (**41.0%** on renders). In both layouts, **UniRare alone cannot locate the target** (`Max-in-box` $\le 14.3\%$), confirming the essential role of *top-down* guidance, while moderate fusion ($\alpha \in [0.25;\ 0.50]$) keeps target localization while stabilizing the maps. When the target is absent (73 TA views), ScanDDM stays locked onto a few distractors (~43% to 51% of fixations on a single hotspot). The core localization limits therefore come mostly from the **CLIPSeg** module (targets too small, semantic distractors, and false positives in TA).
 
 ---
 
-### 5.2. Does the algorithm behave the same way between images (GT) and renders (R)?
+#### 5.2. Does the algorithm behave the same way between images (GT) and renders (R)?
 
 To answer this second question symmetrically for **UniRare** and **ScanDDM** across all **103 `(GT, Render)` view pairs**, we combine four complementary levels of analysis: (1) physical quality of the 3DGS renders (`PSNR`, `SSIM`) and attention map fidelity (`CC`, `SIM`, `KL`) with 95% bootstrap confidence intervals across all four UniRare architectures, ScanDDM ($V_{TD}$), and fusion $S_\alpha$; (2) **MultiMatch** scanpath similarity across all 5 trajectory dimensions (**Shape/Vector, Direction, Length, Position, Duration**) compared against the ***Noise Floor***; (3) population-level fixation density similarity (`FixGrid CC`, `FixGrid SIM`, centroid shift) with **paired median differences $\Delta$ and 95% bootstrap CIs**; and (4) view-by-view scatter plots and **Spearman correlations** between 3DGS reconstruction quality (`PSNR` / `SSIM`) and visual-search divergence.
 
-#### 1. Physical quality of 3DGS renders and attention map consistency
+##### 1. Physical quality of 3DGS renders and attention map consistency
 
 All four scenes achieve high-fidelity 3DGS reconstruction overall (median `PSNR` from **30.80 dB** to **32.42 dB**, median `SSIM` from **0.947** to **0.954**, slightly lower on the cluttered Layout B TP scene). Because UniRare ($S_{BU}$) and CLIPSeg ($V_{TD}$) are deterministic at inference time, their intrinsic noise floor on identical inputs is trivial (`CC = 1.000`, `SIM = 1.000`, `KL = 0.000`), so any deviation between $S(I_k)$ and $S(\hat{I}_k)$ directly reflects the visual difference introduced by 3DGS rendering:
 
@@ -640,7 +640,7 @@ All four scenes achieve high-fidelity 3DGS reconstruction overall (median `PSNR`
 
 ![Global GT vs 3DGS map fidelity (CC, SIM, KL) as a function of fusion weight alpha](/Results/Global/rq1_global_map_similarity.png)
 
-##### Comparison of the four UniRare architectures (*bottom-up*)
+###### Comparison of the four UniRare architectures (*bottom-up*)
 
 Across all 103 GT/Render pairs, the four UniRare host models (`saliency_Itti`) exhibit near-total invariance to 3DGS rendering, with narrow confidence intervals and a completely stable ranking across all four scenes:
 
@@ -653,7 +653,7 @@ Across all 103 GT/Render pairs, the four UniRare host models (`saliency_Itti`) e
 
 These results quantitatively confirm Section 2.3 across both layouts: **TempSal**, **TranSalNetRes**, and **TranSalNetDense** are virtually unaffected by switching from real photos to 3DGS renders, while **UNISAL** stays strong but consistently slightly behind (lower correlation, higher variance, and roughly twice the `KL` divergence).
 
-##### Conditional sensitivity of ScanDDM ($V_{TD}$), asymmetric `KL` spikes, and stabilization via fusion
+###### Conditional sensitivity of ScanDDM ($V_{TD}$), asymmetric `KL` spikes, and stabilization via fusion
 
 - **Contrast driven by semantic ambiguity:** on Layout A, median `CC(V_TD)` drops from **0.997** on the 16 views where the keyboard is visible to **0.916** on the 10 out-of-frame views and **0.870** on the dedicated TA scene. On Layout B (where the mouse covers < 1% of the image amidst ~20 objects), the pattern reverses: the **14 TP views** exhibit the lowest consistency (median `CC(V_TD)` = **0.943**, 5 views below 0.75, min `0.106`), while TA views stay at **0.959–0.976**. CLIPSeg therefore becomes vulnerable to subtle rendering differences **whenever its semantic signal is ambiguous** — either because no target is present or because a tiny target competes with heavy clutter.
 - **Why `KL` spikes dramatically on outlier views:** because Kullback–Leibler divergence $D_{\text{KL}}(P \parallel Q)$ is asymmetric, it heavily penalizes "missed" activations where a region active on GT ($P_i > 0$) drops close to zero on the render ($Q_i \approx 0$). This produces extreme `KL` maxima (**17.96** on Layout A TA, **10.61** on Layout B TP) precisely on views where a secondary or false-positive CLIPSeg peak fades on the render (matching the qualitative behavior illustrated in Section 3.5.3).
@@ -661,7 +661,7 @@ These results quantitatively confirm Section 2.3 across both layouts: **TempSal*
 
 ---
 
-#### 2. Scanpath similarity vs. *Noise Floor*: MultiMatch and spatial density (`FixGrid`)
+##### 2. Scanpath similarity vs. *Noise Floor*: MultiMatch and spatial density (`FixGrid`)
 
 Because ScanDDM's Drift-Diffusion race is stochastic, raw scanpath similarity scores between GT and renders can only be interpreted alongside the **Noise Floor** — two independent runs on the same GT photos (`seed = 42` vs. `seed = 43`). We evaluate scanpath agreement at two complementary levels:
 
@@ -670,7 +670,7 @@ Because ScanDDM's Drift-Diffusion race is stochastic, raw scanpath similarity sc
 
 For both families, we report the **paired view-by-view median difference $\Delta = \text{median}(M_{\text{Render}, k} - M_{\text{NF}, k})$** with **95% bootstrap confidence intervals** and **Wilcoxon signed-rank $p$-values**.
 
-##### A. MultiMatch scanpath similarity (`GT vs Render` vs. `GT vs Noise Floor`)
+###### A. MultiMatch scanpath similarity (`GT vs Render` vs. `GT vs Noise Floor`)
 
 | Scene | Subset (views) | Shape (R / NF) | Direction (R / NF) | Length (R / NF) | Position (R / NF) | Duration (R / NF) | 5-dim Mean (R / NF) | Paired $\Delta$ [95% CI] (*p*) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -691,7 +691,7 @@ For both families, we report the **paired view-by-view median difference $\Delta
   - **Layout B — TP (`TP` views, $n = 14$):** records the largest **Position** drop (**0.925** vs. **0.965**, $-0.040$; 5-dim $\Delta = -0.009$, $p = 0.007$), reflecting the shift from competing distractors onto the tiny mouse on renders.
   - **Dedicated TA scenes (`Layout A — TA` and `Layout B — TA`):** show modest drops in **Direction** (**0.701** vs. **0.725** on A; **0.703** vs. **0.729** on B) and **Position** (**0.956** vs. **0.973** on A), yielding paired $\Delta = -0.010$ ($p < 0.001$) and $\Delta = -0.009$ ($p = 0.002$).
 
-##### B. Population-level spatial density (`FixGrid`) with paired median $\Delta$ [95% CI]
+###### B. Population-level spatial density (`FixGrid`) with paired median $\Delta$ [95% CI]
 
 | Scene | Subset (views) | `FixGrid CC` (R / NF) | Paired $\Delta$ `CC` [95% CI] (*p*) | `FixGrid SIM` (R / NF) | Paired $\Delta$ `SIM` [95% CI] (*p*) | Centroid Shift px (R / NF) | Paired $\Delta$ Shift px [95% CI] (*p*) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -710,7 +710,7 @@ For both families, we report the **paired view-by-view median difference $\Delta
 
 ---
 
-#### 3. Does a worse reconstruction lead to a worse search? (`PSNR` / `SSIM` vs. divergence)
+##### 3. Does a worse reconstruction lead to a worse search? (`PSNR` / `SSIM` vs. divergence)
 
 Plotting view-by-view `PSNR` and `SSIM` against map fidelity, MultiMatch similarity, and TP search-metric shifts reveals a **sharp dissociation between bottom-up and top-down models**:
 
@@ -726,7 +726,7 @@ Plotting view-by-view `PSNR` and `SSIM` against map fidelity, MultiMatch similar
 - **Yes for UniRare (*bottom-up*), though the absolute impact stays tiny:** on **all four scenes without exception**, higher view-level `PSNR` (and `SSIM` in 3/4 scenes) monotonically improves UniRare map fidelity ($\rho \in [+0.528,\ +0.688]$, $p \le 0.006$ for PSNR; up to $\rho = +0.795$, $p < 10^{-5}$ for SSIM on Layout B TP). Because UniRare relies on low- and mid-level CNN contrast and feature rarity across the entire frame, global blur or photometric error directly tracks its small residual deviations.
 - **No for ScanDDM (*top-down*):** across all four scenes, global `PSNR` and `SSIM` show **no systematic monotonic relationship** with `CC(V_TD)`, `FixGrid CC`, or $|\Delta \text{TFP-AUC}|$ ($p > 0.07$ everywhere). Even the single nominally significant ScanDDM correlation (`PSNR` vs. $|\Delta H_{\text{norm}}|$ on the 12 TA views of Layout B TP, $\rho = +0.587$, $p = 0.045$) runs in the *opposite* direction — confirming that a high whole-image PSNR (> 32 dB) does not prevent local semantic flips in CLIPSeg when a small critical region (the mouse or a dark distractor) undergoes slight texture smoothing.
 
-#### Summary for Question 2
+##### Summary for Question 2
 
 Overall, **visual-search algorithms behave very consistently between real photographs and 3DGS renders, with a clear structural split between bottom-up and top-down mechanisms**:
 
@@ -736,10 +736,10 @@ Overall, **visual-search algorithms behave very consistently between real photog
 
 ---
 
-### 5.3. Limitations and scope
+#### 5.3. Limitations and scope
 
 - **Target-size and clutter confound between layouts:** Layout A (`keyboard`, 10.02% mean area) and Layout B (`mouse`, 0.93% mean area) differ in both object clutter (~6 vs. ~20 objects) and target apparent size (~11× ratio), so the sharp drop in absolute TP localization on Layout B reflects both factors jointly.
-- **Single 3DGS implementation evaluated:** all renders in this benchmark come from the original 3DGS implementation (30k iterations). Comparing the alternative 3DGS implementation from WP1 as an additional WP2 input (listed under *Going further* in the project brief) remains an open extension.
+- **Single 3DGS implementation evaluated:** all renders in this benchmark come from the original 3DGS implementation (30k iterations). Comparing the alternative 3DGS implementation from [last section](##search-scenes-and-3dgs-reconstruction) as an additional input (listed under *Going further* in the project brief) remains an open extension.
 - **Perceptual and local quality metrics:** quality correlations use whole-image `PSNR` and `SSIM`; extending this check with per-view `LPIPS` from WP1 or local bounding-box `PSNR` would further test how fine target-level rendering artefacts affect CLIPSeg.
 - **TA distractor quantification:** because LabelMe bounding boxes only annotate the target object (not every background distractor), TA distractor analysis combines quantitative spatial dispersion (entropy, hotspot share) with qualitative visual inspection of hotspot overlays.
 
@@ -750,10 +750,23 @@ Overall, **visual-search algorithms behave very consistently between real photog
 
 <div id="ref-kerbl20233dgaussiansplattingrealtime" class="csl-entry">
 
+<span class="csl-left-margin">
+
 </span><span class="csl-right-inline">B. Kerbl, G. Kopanas, T.
 Leimkühler, and G. Drettakis, “3D gaussian splatting for real-time
 radiance field rendering.” 2023. Available:
 <https://arxiv.org/abs/2308.04079></span>
+
+</div>
+
+
+
+<div id="ref-yang2024depthv2" class="csl-entry">
+
+<span class="csl-left-margin">
+
+</span><span class="csl-right-inline">L. Yang *et al.*, “Depth anything
+V2.” 2024. Available: <https://arxiv.org/abs/2406.09414></span>
 
 </div>
 
@@ -763,10 +776,159 @@ radiance field rendering.” 2023. Available:
 
 </div>
 
-<div id="ref-yang2024depthv2" class="csl-entry">
+<div id="ref-lelong2026unirare" class="csl-entry">
 
-</span><span class="csl-right-inline">L. Yang *et al.*, “Depth anything
-V2.” 2024. Available: <https://arxiv.org/abs/2406.09414></span>
+<span class="csl-left-margin">
+
+</span><span class="csl-right-inline">T. Lelong, A. Kinart, and M.
+Mancas, “UniRare: Framework reconciling bottom-up and top-down attention
+in visual saliency,” in *Advances in visual computing*, in Lecture notes
+in computer science. Springer Nature Switzerland, 2026, pp. 273–284.
+doi:
+[10.1007/978-3-032-14492-8_21](https://doi.org/10.1007/978-3-032-14492-8_21).</span>
+
+</div>
+
+<div id="ref-kong2021deeprare" class="csl-entry">
+
+<span class="csl-left-margin">
+
+</span><span class="csl-right-inline">P. Kong, M. Mancas, B. Gosselin,
+and K. Po, “DeepRare: Generic unsupervised visual attention models.”
+2021. Available: <https://arxiv.org/abs/2109.11439></span>
+
+</div>
+
+<div id="ref-droste2020unisal" class="csl-entry">
+
+<span class="csl-left-margin">
+
+</span><span class="csl-right-inline">R. Droste, J. Jiao, and J. A.
+Noble, “Unified image and video saliency modeling,” in *Computer vision
+– ECCV 2020*, in Lecture notes in computer science, vol. 12350.
+Springer, 2020, pp. 419–435. doi:
+[10.1007/978-3-030-58558-7_25](https://doi.org/10.1007/978-3-030-58558-7_25).</span>
+
+</div>
+
+<div id="ref-aydemir2023tempsal" class="csl-entry">
+
+<span class="csl-left-margin">
+
+</span><span class="csl-right-inline">B. Aydemir, L. Hoffstetter, T.
+Zhang, M. Salzmann, and S. Süsstrunk, “TempSAL - uncovering temporal
+information for deep saliency prediction,” in *Proceedings of the
+IEEE/CVF conference on computer vision and pattern recognition (CVPR)*,
+2023, pp. 6461–6470.</span>
+
+</div>
+
+<div id="ref-lou2022transalnet" class="csl-entry">
+
+<span class="csl-left-margin">
+
+</span><span class="csl-right-inline">J. Lou, H. Lin, D. Marshall, D.
+Saupe, and H. Liu, “TranSalNet: Towards perceptually relevant visual
+saliency prediction,” *Neurocomputing*, vol. 494, pp. 455–467, 2022,
+doi:
+[10.1016/j.neucom.2022.04.080](https://doi.org/10.1016/j.neucom.2022.04.080).</span>
+
+</div>
+
+<div id="ref-itti1998saliency" class="csl-entry">
+
+<span class="csl-left-margin">
+
+</span><span class="csl-right-inline">L. Itti, C. Koch, and E. Niebur,
+“A model of saliency-based visual attention for rapid scene analysis,”
+*IEEE Transactions on Pattern Analysis and Machine Intelligence*, vol.
+20, no. 11, pp. 1254–1259, 1998.</span>
+
+</div>
+
+<div id="ref-damelio2025scanddm" class="csl-entry">
+
+<span class="csl-left-margin">
+
+</span><span class="csl-right-inline">A. D’Amelio, M. Lucchi, and G.
+Boccignone, “ScanDDM: Generalised zero-shot neuro-dynamical modelling of
+goal-directed attention,” in *Computer vision – ECCV 2024 workshops*, in
+Lecture notes in computer science. Springer Nature Switzerland, 2025,
+pp. 234–244. doi:
+[10.1007/978-3-031-91578-9_17](https://doi.org/10.1007/978-3-031-91578-9_17).</span>
+
+</div>
+
+<div id="ref-radford2021clip" class="csl-entry">
+
+<span class="csl-left-margin">
+
+</span><span class="csl-right-inline">A. Radford *et al.*, “Learning
+transferable visual models from natural language supervision,” in
+*Proceedings of the 38th international conference on machine learning
+(ICML)*, in Proceedings of machine learning research, vol. 139. PMLR,
+2021, pp. 8748–8763. Available:
+<https://proceedings.mlr.press/v139/radford21a.html></span>
+
+</div>
+
+<div id="ref-luddecke2022clipseg" class="csl-entry">
+
+<span class="csl-left-margin">
+
+</span><span class="csl-right-inline">T. Lüddecke and A. S. Ecker,
+“Image segmentation using text and image prompts,” in *Proceedings of
+the IEEE/CVF conference on computer vision and pattern recognition
+(CVPR)*, 2022, pp. 7076–7086. doi:
+[10.1109/CVPR52688.2022.00695](https://doi.org/10.1109/CVPR52688.2022.00695).</span>
+
+</div>
+
+<div id="ref-chen2021cocosearch18" class="csl-entry">
+
+<span class="csl-left-margin">
+
+</span><span class="csl-right-inline">Y. Chen, Z. Yang, S. Ahn, D.
+Samaras, M. Hoai, and G. J. Zelinsky, “COCO-Search18 fixation dataset
+for predicting goal-directed attention control,” *Scientific Reports*,
+vol. 11, no. 1, p. 8776, 2021, doi:
+[10.1038/s41598-021-87715-9](https://doi.org/10.1038/s41598-021-87715-9).</span>
+
+</div>
+
+<div id="ref-bylinskii2019metrics" class="csl-entry">
+
+<span class="csl-left-margin">
+
+</span><span class="csl-right-inline">Z. Bylinskii, T. Judd, A. Oliva,
+A. Torralba, and F. Durand, “What do different evaluation metrics tell
+us about saliency models?” *IEEE Transactions on Pattern Analysis and
+Machine Intelligence*, vol. 41, no. 3, pp. 740–757, 2019.</span>
+
+</div>
+
+<div id="ref-dewhurst2012multimatch" class="csl-entry">
+
+<span class="csl-left-margin">
+
+</span><span class="csl-right-inline">R. Dewhurst, M. Nyström, H.
+Jarodzka, T. Foulsham, R. Johansson, and K. Holmqvist, “It depends on
+how you look at it: Scanpath comparison in multiple dimensions with
+MultiMatch, a vector-based approach,” *Behavior Research Methods*, vol.
+44, no. 4, pp. 1079–1100, 2012, doi:
+[10.3758/s13428-012-0212-2](https://doi.org/10.3758/s13428-012-0212-2).</span>
+
+</div>
+
+<div id="ref-wagner2019multimatchgaze" class="csl-entry">
+
+<span class="csl-left-margin">
+
+</span><span class="csl-right-inline">A. S. Wagner, Y. O. Halchenko, and
+M. Hanke, “<span class="nocase">multimatch-gaze</span>: The MultiMatch
+algorithm for gaze path comparison in Python,” *Journal of Open Source
+Software*, vol. 4, no. 40, p. 1525, 2019, doi:
+[10.21105/joss.01525](https://doi.org/10.21105/joss.01525).</span>
 
 </div>
 
