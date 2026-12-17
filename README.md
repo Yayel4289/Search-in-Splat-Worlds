@@ -44,29 +44,27 @@ The *feature maps* selected for `RarityNetwork` come from intermediate layers (f
 
 This *workflow* is applied in the exact same way to both GT and R images.
 
-First, each image is passed through the chosen pre-trained model (UNISAL, TempSal, TranSalNetDense, or TranSalNetRes). These models work on the principle of a CNN encoder and a saliency decoder, meaning the image goes through a stack of convolutional layers (convolutions + activation functions + resolution downsampling) before the decoder builds the saliency map.
+First, each image is passed through the chosen pre-trained host model (**UNISAL**, **TempSal**, **TranSalNetDense**, or **TranSalNetRes**). All four models share a CNN encoder–decoder foundation: the image goes through a stack of convolutional layers (convolutions, activation functions, and spatial downsampling) before a decoder reconstructs the saliency map $S_{\text{sal}}$. Depending on the architecture, this core structure is extended with **Transformer encoders** to capture long-range global context (**TranSalNet**) or with **parallel temporal and spatial decoders fused by a Spatiotemporal Mixing Module** (**TempSal**).
 
-The **deeper** we go into these layers, the **lower the resolution** gets.
+The **deeper** we go into the encoder layers, the **lower the spatial resolution** gets.
 
-So, at the beginning, each cell (receptive field) only sees a few pixels (large grid and few channels): it focuses on visible edges and colors. Then, in the intermediate layers covering a larger area, it focuses on corners or parts of an object.
+At the beginning, each cell (receptive field) only sees a few pixels (large grid and few channels): it focuses on local edges, textures, and colors. In intermediate layers, the receptive field widens to capture corners or object parts. Finally, in the deepest layers (small grid but many channels), the network covers larger regions encompassing an object and its surroundings: spatial localization is coarser, but semantic information is much richer.
 
-Finally, in the deepest layers (small grid but many channels), we cover larger areas of the image that can include an object and its surroundings. Localization is less precise, but the information is clear: we know what is in the area.
+In parallel, `RarityNetwork` extracts the *feature maps* from selected intermediate layers of the encoder (layers 3, 4, and 5 in our configuration) and computes a data-free rarity map in **5 steps**, without any training:
 
-In parallel, `RarityNetwork` extracts the *feature maps* from specific intermediate layers of the encoder (layers 3, 4, and 5) and works in 5 steps, without any training:
-
-1. For each of the $C_l$ activation maps from the tensor of shape $(C_l, H_l, W_l)$ in layer $l$, we build a histogram of the activation values split into regular bins (classes $i$, for example $[0; 0.9[$, $[0.9; 1.8[$, ...), and then normalize it to get the occurrence probability $p(i)$ of each class in the map.
-2. We then compute the rarity score (self-information) of each class $i$:
-   $$R(i) = -\log(p(i))$$
-   An activation that appears often across a large part of the image (high $p(i)$) gets a score $R(i)$ close to $0$, while an activation limited to a small area (low $p(i)$) gets a high score $R(i)$.
-3. We rebuild a 2D rarity map $M_c$ of size $H_l \times W_l$ by replacing each pixel with the score $R(i)$ of the class its activation belongs to. A threshold can optionally be applied to keep only the rarest activations.
-4. To merge the $C_l$ rarity maps of the same layer without drowning out useful signals in noise, each map $M_c$ is weighted using *Laurent Itti*'s rule:
+1. **Normalization and histogram estimation:** for each of the $C_l$ activation maps in a layer tensor of shape $(C_l, H_l, W_l)$, border margins are masked out and activations are min-max normalized to $[0, 256]$. A regular **8-bin histogram** is then built and normalized to obtain the occurrence probability $p(i)$ of each bin $i$ in the map.
+2. **Rarity (self-information) computation:** each bin $i$ receives a rarity score based on its self-information:
+   $$R(i) = -\log\bigl(p(i) + \epsilon\bigr), \qquad \epsilon = 10^{-4}$$
+   An activation occurring frequently across the image (high $p(i)$) yields a low score $R(i)$, whereas a rare, localized activation (low $p(i)$) yields a high score.
+3. **2D rarity map projection:** a 2D rarity map $M_c$ of size $H_l \times W_l$ is reconstructed by mapping each pixel to the rarity score $R(i)$ of its bin, then min-max normalized to $[0, 1]$. An optional threshold (`self.threshold`) can zero out low-rarity pixels to retain only the rarest activations.
+4. **Peak-enhancing weighting and layer aggregation (DLCM):** to merge the $C_l$ rarity maps of a layer without drowning localized cues in background noise, `RarityNetwork` uses a simplified *Itti-like* weighting rule (using the global mean instead of the mean of local maxima from Itti et al., 1998):
    $$w_c = \bigl(\max(M_c) - \text{mean}(M_c)\bigr)^2$$
-   A uniform or noisy map gets a weight close to zero, whereas a map with a very clear localized peak has a strong weight in the sum. This produces one DLCM (*Deep Layer Conspicuity Map*) per selected layer.
-5. The DLCMs from the different layers are resampled to a common resolution and merged together to form the final rarity map $S_{\text{rarity}}$.
+   A uniform or noisy map gets a weight close to zero, while a map with a sharp localized peak receives a strong weight. In the UniRare implementation, this weighting is applied iteratively alongside element-wise squaring (and border re-masking) to further emphasize salient peaks, before summing across all $C_l$ channels to produce one **DLCM** (*Deep Layer Conspicuity Map*) per selected layer.
+5. **Multi-layer fusion and final enhancement:** each DLCM is bilinearly resampled to a common $240 \times 240$ resolution. Layer groups are merged using the same *Itti-like* weighting (`fuse_itti_tensor`), summed across groups, and passed through a final exponential enhancement ($\exp(\cdot)$) followed by min-max normalization to $[0, 1]$ to produce the rarity map $S_{\text{rarity}}$.
 
-Finally, UniRare normalizes and combines the decoder's saliency map ($S_{\text{sal}}$) with the rarity map ($S_{\text{rarity}}$) using its internal fusion (`+`, `×`, `-`, or Itti) to produce the final *bottom-up* saliency map $S_{BU}$. In our case, we generated the `+`, `×`, and Itti variants, and kept the **Itti** method (`saliency_Itti`) for our main comparisons.
+Finally, UniRare resizes and min-max normalizes both the host decoder's saliency map ($S_{\text{sal}}$) and the rarity map ($S_{\text{rarity}}$) to $[0, 1]$, then combines them using one of its internal fusion operators to form the final *bottom-up* saliency map $S_{BU}$: addition (`+`, `add_rarity`), element-wise product (`×`, `prod_rarity`), absolute difference (`-`, `sub_rarity`), or **Itti fusion** (`fuse_rarity`), which weights $S_{\text{sal}}$ and $S_{\text{rarity}}$ with the same $(\max - \text{mean})^2$ rule before summing and re-normalizing to $[0, 1]$. In our experiments, we generated the `+`, `×`, and Itti variants and kept **Itti** (`saliency_Itti`) for our main comparisons.
 
-Although all four pre-trained host models (**UNISAL**, **TempSal**, **TranSalNetDense**, and **TranSalNetRes**) are evaluated quantitatively in our experiments, we illustrate this section qualitatively with **TranSalNetDense** (whose **DenseNet** encoder reuses features layer after layer to provide rich multi-scale *feature maps* to `RarityNetwork`, while its **Transformer** blocks capture the global scene context), and we use **TempSal** (`saliency_Itti`) as the reference *bottom-up* map when fusing with ScanDDM (section 4).
+Although all four pre-trained host models (**UNISAL**, **TempSal**, **TranSalNetDense**, and **TranSalNetRes**) are evaluated quantitatively in our experiments, we illustrate this section qualitatively with **TranSalNetDense** (whose **DenseNet** encoder reuses features across layers to provide rich multi-scale *feature maps* to `RarityNetwork`, while its **Transformer** blocks capture global scene context), and we use **TempSal** (`saliency_Itti`) as the reference *bottom-up* map when fusing with ScanDDM (section 4).
 
 ### 2.3. UniRare pipeline implementation (Kaggle notebook)
 
