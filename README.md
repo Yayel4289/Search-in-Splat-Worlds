@@ -11,10 +11,12 @@ The objective of this project was to build and evaluate an end-to-end pipeline t
 - The [**Behavioural study in VR**](#behavioural-study-in-vr) part relates the human reactions to the same visual search tasks as models in *Virtual Reality* (VR), tracking responses like eye gaze and movements.
 
 These three parts are then brought together to answer one question:
+<div align="center">
 <h3 style="text-align:center;font-style: italic;">
 Does a 3DGS reconstruction preserve the visual information that guides search,<br>
 for algorithms and for humans?
 </h3>
+</div>
 
 This report provides a walkthrough of all the domains related to this question and answers it in the [Conclusion](#conclusion) with the knowledge we gathered during this project.
 
