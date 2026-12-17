@@ -1,10 +1,28 @@
 # Search in Splat Worlds - Integrated Project 
 
 ## Introduction
-In many applications, such as visual tourism and gaming, we sometimes need to immerse ourselves in the real 3D world, where we can interact with our surroundings. However, recovering 3D points is not straightforward, as we often have only 2D images of a scene. This limitation thus raises an important challenge: how can we recover the 3D points of a scene from 2D images captured from multiple viewpoints? This is the question addressed in this first part.
+
+The objective of this project was to build and evaluate an end-to-end pipeline that connects **3D Gaussian Splatting (3DGS)** with **Visual Search**:
+
+<img width="100%" alt="Project Pipeline" src="https://github.com/user-attachments/assets/38b26e43-a90e-42c3-8915-537ddd805b23" />
+
+- The [**Search scenes and 3DGS reconstruction**](#search-scenes-and-3dgs-reconstruction) part focuses on designing and building, from the real world, the environment for the visual search task.
+- The [**Algorithmic Visual Search Benchmark**](#algorithmic-visual-search-benchmark) part focuses on evaluating models, such as *ScanDDM* and *UniRare*, that simulate human attention during a visual search task.
+- The [**Behavioural study in VR**](#behavioural-study-in-vr) part relates the human reactions to the same visual search tasks as models in *Virtual Reality* (VR), tracking responses like eye gaze and movements.
+
+These three parts are then brought together to answer one question:
+<h3 style="text-align:center;font-style: italic;">
+Does a 3DGS reconstruction preserve the visual information that guides search,<br>
+for algorithms and for humans?
+</h3>
+
+This report provides a walkthrough of all the domains related to this question and answers it in the [Conclusion](#conclusion) with the knowledge we gathered during this project.
 
 ## Search scenes and 3DGS reconstruction
 
+### Overview
+
+In many applications, such as visual tourism and gaming, we sometimes need to immerse ourselves in the real 3D world, where we can interact with our surroundings. However, recovering 3D points is not straightforward, as we often have only 2D images of a scene. This limitation thus raises an important challenge: how can we recover the 3D points of a scene from 2D images captured from multiple viewpoints? This is the question addressed in this first part.
 
 ### Designing the search task
 The first step was to design the environments where the searches would take place: the scenes. Such spaces are composed of objects that can be:
@@ -199,7 +217,7 @@ As shown in the following images, the target lies within the bounding box in the
 
 
 
-## Algorithmic Visual Search Benchmark (UniRare & ScanDDM)
+## Algorithmic Visual Search Benchmark
 
 ### 1. Goal of the module
 
@@ -742,6 +760,11 @@ Overall, **visual-search algorithms behave very consistently between real photog
 - **Single 3DGS implementation evaluated:** all renders in this benchmark come from the original 3DGS implementation (30k iterations). Comparing the alternative 3DGS implementation from [last section](##search-scenes-and-3dgs-reconstruction) as an additional input (listed under *Going further* in the project brief) remains an open extension.
 - **Perceptual and local quality metrics:** quality correlations use whole-image `PSNR` and `SSIM`; extending this check with per-view `LPIPS` from WP1 or local bounding-box `PSNR` would further test how fine target-level rendering artefacts affect CLIPSeg.
 - **TA distractor quantification:** because LabelMe bounding boxes only annotate the target object (not every background distractor), TA distractor analysis combines quantitative spatial dispersion (entropy, hotspot share) with qualitative visual inspection of hotspot overlays.
+
+## Behavioural study in VR
+
+
+## Conclusion
 
 
 ## References
