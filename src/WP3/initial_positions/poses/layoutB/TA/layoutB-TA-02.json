@@ -1,0 +1,42 @@
+{
+  "layout": "layoutB",
+  "condition": "TA",
+  "status": "pilot_candidate_requires_headset_check",
+  "eye_scene_xyz": [
+    4.025330792950457,
+    -0.2904598058266058,
+    0.46279002915553935
+  ],
+  "reference_eye_height_m": 1.65,
+  "viewer_args": [
+    "--initial-position",
+    "-1.1512348682189406",
+    "1.077260513090212",
+    "-0.5396400216530083",
+    "--initial-quaternion",
+    "-0.13619922543480478",
+    "-0.48631668877805323",
+    "-0.0668732818939264",
+    "0.8605078810653886",
+    "--initial-scale",
+    "2.3327616875496133"
+  ],
+  "paired_tp": "layoutB-TP-04.json",
+  "registration_diagnostic": "layoutB-registration-diagnostic.json",
+  "eye_height_source": "Common fitted tabletop clearance; nominal standing height assumes a tabletop 0.80 m above the reference floor",
+  "initial_view_profile": "table_at_edge",
+  "table_yaw_from_initial_deg": 43.5,
+  "preview_azimuth_to_table_deg": 43.5,
+  "preview_pitch_to_table_deg": -27.3,
+  "eye_above_table_m": 0.85,
+  "tabletop_plane": {
+    "up": [
+      0.01738194045031771,
+      -0.9539554703193893,
+      -0.2994441998000533
+    ],
+    "offset_scene_units": -1.774373443561002,
+    "fit_inliers": 18001
+  },
+  "previous_pose_id": "layoutB-TA-04"
+}

@@ -1,0 +1,70 @@
+{
+  "layout": "layoutB",
+  "condition": "TP",
+  "status": "pilot_candidate_requires_headset_check",
+  "eye_scene_xyz": [
+    -3.9159145378639817,
+    -0.4785186607967763,
+    -2.2083043225842927
+  ],
+  "reference_eye_height_m": 1.65,
+  "viewer_args": [
+    "--initial-position",
+    "0.008198992304443308",
+    "1.1794540795715083",
+    "-1.8676936999535556",
+    "--initial-quaternion",
+    "-0.015504013612705815",
+    "0.7429563303653156",
+    "0.1668049978898993",
+    "0.6480367346153703",
+    "--initial-scale",
+    "2.276018"
+  ],
+  "reference_image": "frame_000120.jpeg",
+  "reference_test_render": "00015.png",
+  "target_estimate_scene_xyz": [
+    -1.1883178131150853,
+    1.6866692235267315,
+    -0.8453792644855698
+  ],
+  "target_yaw_from_initial_deg": 22.2,
+  "target_pitch_deg": -30.2,
+  "scale_source": "heuristic: median camera height above the floor = 1.4 m (handheld capture); check it with --preview-trace",
+  "eye_height_source": "Common fitted tabletop clearance; nominal standing height assumes a tabletop 0.80 m above the reference floor",
+  "position_revision": "interior_start_with_leftward_coverage",
+  "local_calibration": "start-layoutB-TP.json",
+  "initial_view_profile": "table_at_edge",
+  "table_yaw_from_initial_deg": 35,
+  "eye_above_table_m": 0.85,
+  "tabletop_plane": {
+    "up": [
+      0.1931539221809285,
+      -0.9438714364816955,
+      -0.2679519989477677
+    ],
+    "offset_scene_units": -1.6476098986427383,
+    "fit_inliers": 18114
+  },
+  "headset_observation": "geometry_checked_after_wall_report",
+  "left_view_support": [
+    [
+      3.46,
+      4552
+    ],
+    [
+      5.45,
+      10252
+    ],
+    [
+      8.37,
+      6064
+    ],
+    [
+      4.38,
+      8626
+    ]
+  ],
+  "table_horizontal_distance_m": 1.818,
+  "target_id": "mouse"
+}
