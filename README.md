@@ -208,11 +208,11 @@ To do this, we use two image analysis approaches:
 
 - **Bottom-up:** Implemented through UniRare, it is used to detect the salient elements of the image without taking the requested prompt into account. For example, a bright color or a large object in the image will stand out. The goal of this model is to model what naturally catches the eye (and can distract the observer) when looking at an image for the first time.
 
-![UniRare result image (GT / R)](/Results/Unirare/00000_heatmap.png)
+<img width="914" height="838" alt="00000_heatmap" src="https://github.com/user-attachments/assets/a801340a-1ff5-47c8-a90f-84587eea31a3" />
 
 - **Top-down:** Implemented through ScanDDM, it is used to create a target-guided prior map and then the visual paths (*scanpaths*), which represent the trajectory of the eye toward the requested object.
 
-![ScanDDM result image (GT / R)](/Results/ScanDDM/00000_keyboard_gt_vs_render.png)
+<img width="2280" height="963" alt="00000_keyboard_gt_vs_render" src="https://github.com/user-attachments/assets/de94b5c7-c30e-4b88-9983-5a0dc1c5555b" />
 
 #### Research questions
 
@@ -225,7 +225,7 @@ Two research questions guide the rest of this chapter:
 
 ### 2. UniRare (*Bottom-Up*)
 
-![UniRare diagram](/assets/Unirare.jpeg)
+<img width="3504" height="1184" alt="Unirare" src="https://github.com/user-attachments/assets/c172953f-d63d-4899-be33-b20d260bb8bc" />
 
 The diagram above shows how UniRare works. For this model, we use pre-trained models such as UNISAL, TempSal, and TranSalNet to create the saliency map as well as the *feature maps*.
 
@@ -241,7 +241,7 @@ The *feature maps* selected for `RarityNetwork` come from intermediate layers (f
 
 #### 2.2. How the host model works
 
-![Host model diagram](/assets/host-model.jpeg)
+<img width="4337" height="928" alt="host-model" src="https://github.com/user-attachments/assets/30030a12-ff6e-4dd0-924e-13d945cce1b9" />
 
 This *workflow* is applied in the exact same way to both GT and R images.
 
@@ -332,17 +332,17 @@ The pipeline runs in the following order: image inventory $\rightarrow$ UniRare 
 
 Here are three representative examples from the test views (left: *Ground Truth* image $I_k$; right: 3DGS render $\hat{I}_k$):
 
-![UniRare saliency map (GT on the left, 3DGS render on the right)](/Results/Unirare/00010_heatmap.png)
+<img width="914" height="838" alt="00010_heatmap" src="https://github.com/user-attachments/assets/b35a9e2e-7c98-49ff-86f3-c30dece2282a" />
 
 In this first view, we can see two main areas: the small colorful object in the foreground and the red/orange detail on the white cylindrical object, which stand out strongly due to visual contrast. We also notice that the saliency map is continuous (not binary): secondary elements like the mouse, the charger block, the cable on the left, or an area of the board in the background receive weaker activation (blue to green).
 
 Other results from different viewpoints confirm this behavior:
 
-![UniRare saliency map (GT on the left, 3DGS render on the right)](/Results/Unirare/00015_heatmap.png)
+<img width="914" height="838" alt="00015_heatmap" src="https://github.com/user-attachments/assets/fee31815-3a47-47cf-ac6a-b8b64a11b762" />
 
 From this steeper top-down angle, the white cylinder and the adjacent object still hold the highest attention peak, showing the consistency of the *bottom-up* model despite the change in viewpoint. Surrounding objects (keyboard at the bottom left, mouse, and dark bag in the center) are detected with medium intensity.
 
-![UniRare saliency map (GT on the left, 3DGS render on the right)](/Results/Unirare/00025_heatmap.png)
+<img width="914" height="838" alt="00025_heatmap" src="https://github.com/user-attachments/assets/1de73224-7e80-4ad6-9168-9fc12dee6803" />
 
 In this third view, saliency is clearly focused on the high-contrast object in the middle of the table, while the dark sleeve, the charger at the bottom right, and the chair legs in the background only attract marginal attention.
 
@@ -352,7 +352,7 @@ In this third view, saliency is clearly focused on the high-contrast object in t
 
 ### 3. ScanDDM (*Top-Down*)
 
-![ScanDDM diagram](/assets/scanDDM.jpeg)
+<img width="3065" height="1344" alt="scanDDM" src="https://github.com/user-attachments/assets/3b4aae57-bb0f-4c09-bd36-470c16ecd61e" />
 
 The diagram above shows how ScanDDM works. Unlike UniRare, this framework uses a *top-down* approach: it combines a *zero-shot* segmentation model (**CLIPSeg**) with a stochastic **Drift-Diffusion race** process to simulate the visual scanpath of an observer looking for a specific object in a scene.
 
@@ -456,17 +456,17 @@ The pipeline runs in order: view pairing $\rightarrow$ ScanDDM simulation (`gt`,
 
 The figures below show four representative test views for the prompt *"keyboard"* (`seed = 42`, $N = 50$ observers). From left to right, each board displays: the prior map $V_{TD}$ on the GT photo, $V_{TD}$ on the 3DGS render, and then the simulated fixations (cloud of the 50 observers in yellow and trajectory #1 in red) on GT and on the render.
 
-![ScanDDM result – view 00015, target keyboard](/Results/ScanDDM/00015_keyboard_gt_vs_render.png)
+<img width="2293" height="963" alt="00015_keyboard_gt_vs_render" src="https://github.com/user-attachments/assets/5ad7c31e-fa52-4018-a47f-436b1af577c7" />
 
 **3.5.1. Successful localization on a cropped peripheral target:** the keyboard is only partially visible in the bottom-left corner, while a bulky black bag sits in the middle of the desk. Despite this central distractor, CLIPSeg produces a very sharp $V_{TD}$ activation well centered on the keyboard, both on the GT photo and on the 3DGS render. In both conditions, the *scanpaths* start near the center (fixation `1` on the bottom of the bag, reflecting the initial central bias) and then make a direct saccade to the keyboard as early as fixation `2`, where almost all following fixations stay concentrated.
 
-![ScanDDM result, target keyboard](/Results/ScanDDM/00000_keyboard_gt_vs_render.png)
+<img width="2280" height="963" alt="00000_keyboard_gt_vs_render" src="https://github.com/user-attachments/assets/de94b5c7-c30e-4b88-9983-5a0dc1c5555b" />
 
 **3.5.2. Semantic distractor at a grazing angle:** from this very low angle, the keyboard in the background on the left becomes hard to read, while a rectangular black bag appears in the center-right behind the white bottle. CLIPSeg mistakes this dark object for the target and places a single strong $V_{TD}$ peak on it. As a result, after a first fixation on the foreground sleeve (`1`), all 50 observers heavily converge on the bag (`2` to `5+`). Since the error is strictly identical on GT and on the render, it comes from a semantic limitation of CLIPSeg under this viewpoint, and not from a 3DGS artifact.
 
-![ScanDDM result, target keyboard](/Results/ScanDDM/00025_keyboard_gt_vs_render.png)
+<img width="2280" height="963" alt="00025_keyboard_gt_vs_render" src="https://github.com/user-attachments/assets/4698dfa5-01eb-4385-a875-9362be2f5f6a" />
 
-![ScanDDM result, target keyboard](/Results/ScanDDM/00010_keyboard_gt_vs_render.png)
+<img width="2280" height="963" alt="00010_keyboard_gt_vs_render" src="https://github.com/user-attachments/assets/1670b0f0-d39e-4bed-8cf5-0529f06b5c71" />
 
 **3.5.3. False positives when no target is visible:** when the keyboard is not in the field of view, ScanDDM does not spread its fixations evenly, but instead locks onto dark distractors on the desk. On the first view, the rectangular black sleeve triggers a strong CLIPSeg false positive and attracts almost all fixations from the second saccade onward, showing the model's *context and shape bias*. On the second view, the main activation focuses on the small dark object next to the white mug; we can see a slight qualitative difference between conditions here, as a faint green secondary activation visible on the left edge of the GT photo fades on the 3DGS render, though without changing the main fixation focus.
 
@@ -638,7 +638,7 @@ All four scenes achieve high-fidelity 3DGS reconstruction overall (median `PSNR`
 | **Layout B — TP** (26) | **30.80 dB** `[29.54, 31.94]` / **0.947** | 0.964 `[0.938, 0.984]` (0.106; 6) | 0.840 `[0.767, 0.897]` | 0.111 `[0.037, 0.317]` (10.61) | **0.985** `[0.971, 0.993]` (0.830) | **0.996** `[0.992, 0.997]` (0.961) |
 | **Layout B — TA** (26) | **32.28 dB** `[31.10, 32.81]` / **0.954** | 0.959 `[0.920, 0.980]` (−0.032; 3) | 0.846 `[0.793, 0.898]` | 0.098 `[0.046, 0.189]` (5.95) | **0.985** `[0.979, 0.991]` (0.825) | **0.994** `[0.994, 0.995]` (0.944) |
 
-![Global GT vs 3DGS map fidelity (CC, SIM, KL) as a function of fusion weight alpha](/Results/Global/rq1_global_map_similarity.png)
+<img width="2384" height="682" alt="rq1_global_map_similarity" src="https://github.com/user-attachments/assets/bc5790b3-3410-4fd3-b322-c6a5eb232e73" />
 
 ###### Comparison of the four UniRare architectures (*bottom-up*)
 
@@ -683,7 +683,7 @@ For both families, we report the **paired view-by-view median difference $\Delta
 | **Layout B — TP** | `TA` (12) | 0.984 / 0.984 | 0.722 / 0.710 | 0.984 / 0.985 | 0.969 / 0.971 | 0.577 / 0.575 | **0.846** / 0.846 | $-0.002$ `[-0.011, +0.003]` ($p = 0.339$) |
 | **Layout B — TA** | **`ALL` (26)** | 0.984 / 0.984 | 0.703 / 0.729 | 0.984 / 0.985 | 0.963 / 0.970 | 0.570 / 0.578 | **0.842** / 0.848 | **$-0.009$ `[-0.012, +0.001]` ($p = 0.002$)** |
 
-![MultiMatch 5-dimension comparison across all four scenes (GT vs Render vs Noise Floor)](/Results/Global/rq2_multimatch_gt_vs_nf.png)
+<img width="3221" height="817" alt="rq2_multimatch_gt_vs_nf" src="https://github.com/user-attachments/assets/97cdf5bc-82ab-4bcc-932e-94cf732c1f89" />
 
 - **Trajectory geometry and timing are largely preserved:** across all four scenes, the 5-dimension MultiMatch mean on renders (**0.837–0.846**) stays within **0.001 to 0.010** of the stochastic Noise Floor (**0.841–0.852**). **Shape** (**0.983–0.984**) and **Length** (**0.983–0.985**) match the Noise Floor to three decimal places everywhere, and **Duration** (**0.567–0.577** vs. **0.565–0.584**) shows negligible render distortion (the ~0.57 ceiling reflects ScanDDM's inherent diffusion-time variability between observers).
 - **Exact statistical equivalence on readable targets (`Layout A — TP`):** on the 16 TP views of Layout A, scanpaths on 3DGS renders are **statistically indistinguishable from a second random run on the original photographs** (paired $\Delta = -0.001$ `[-0.008, +0.005]`, $p = 0.597$; overall 26-view scene $p = 0.116$). The same holds for the stable out-of-frame TA subset of Layout B TP ($\Delta = -0.002$, $p = 0.339$).
@@ -714,7 +714,7 @@ For both families, we report the **paired view-by-view median difference $\Delta
 
 Plotting view-by-view `PSNR` and `SSIM` against map fidelity, MultiMatch similarity, and TP search-metric shifts reveals a **sharp dissociation between bottom-up and top-down models**:
 
-![PSNR vs visual-search divergence across all four scenes (UniRare, V_TD, MultiMatch, |ΔTFP-AUC|)](/Results/Global/rq2_psnr_vs_divergence_overview.png)
+<img width="2591" height="1860" alt="rq2_psnr_vs_divergence_overview" src="https://github.com/user-attachments/assets/2dbe4f7d-326f-4064-b70b-2416e1f50d0d" />
 
 | Scene | `PSNR` vs `CC(UniRare)` | `SSIM` vs `CC(UniRare)` | `PSNR` vs `CC(V_TD)` | `PSNR` vs `FixGrid CC` | `PSNR` vs $\lvert\Delta \text{AUC}\rvert$ (TP) | `PSNR` vs $\lvert\Delta H_{\text{norm}}\rvert$ (TA) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
