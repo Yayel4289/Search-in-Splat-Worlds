@@ -1,0 +1,45 @@
+{
+  "layout": "layoutA",
+  "condition": "TA",
+  "status": "pilot_candidate_requires_headset_check",
+  "eye_scene_xyz": [
+    1.6877472783879655,
+    -2.629514843426918,
+    3.0941149208197904
+  ],
+  "reference_eye_height_m": 1.65,
+  "viewer_args": [
+    "--initial-position",
+    "-1.0643369990237412",
+    "0.7417821195125687",
+    "0.4760752643780779",
+    "--initial-quaternion",
+    "-0.19734982422340214",
+    "-0.6461697067439897",
+    "-0.10136032502562803",
+    "0.7302354698835696",
+    "--initial-scale",
+    "3.249708878828296"
+  ],
+  "eye_height_source": "Tabletop plane and shared Layout A table width calibrated against A TP",
+  "position_revision": "local_camera_around_table",
+  "preview_azimuth_to_table_deg": 81.5,
+  "preview_pitch_to_table_deg": -37.0,
+  "reference_image": "frame_000000.jpeg",
+  "reference_test_render": "00000.png",
+  "local_calibration": "start-layoutA-TA.json",
+  "scale_source": "A TP scale multiplied by the measured A TA / A TP ratio for the same short edge of the tabletop",
+  "initial_view_profile": "looking_elsewhere",
+  "table_yaw_from_initial_deg": 81.5,
+  "eye_above_table_m": 0.85,
+  "tabletop_plane": {
+    "up": [
+      0.10700914694354574,
+      -0.9015582627793826,
+      -0.4192156262410029
+    ],
+    "offset_scene_units": -1.5080886404879918,
+    "fit_inliers": 6855
+  },
+  "shared_table_width_scene_units": 3.2420201459491196
+}

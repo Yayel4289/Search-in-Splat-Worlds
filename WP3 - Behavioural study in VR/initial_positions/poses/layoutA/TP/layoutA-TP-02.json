@@ -1,0 +1,46 @@
+{
+  "layout": "layoutA",
+  "condition": "TP",
+  "status": "pilot_candidate",
+  "reference_image": "frame_000056.jpeg",
+  "reference_test_render": "00007.png",
+  "eye_scene_xyz": [
+    -0.6708566653137789,
+    -0.34154838544761146,
+    -4.573804643056103
+  ],
+  "reference_eye_height_m": 1.65,
+  "target_estimate_scene_xyz": [
+    -0.06578789391328206,
+    2.0796986171141234,
+    -1.6527218071941818
+  ],
+  "target_yaw_from_initial_deg": 47.2,
+  "target_pitch_deg": -45.9,
+  "scale_source": "heuristic: median camera height above the floor = 1.4 m (handheld capture); check it with --preview-trace",
+  "viewer_args": [
+    "--initial-position",
+    "-0.4991521424734676",
+    "0.9006300911755305",
+    "-0.8997708749782812",
+    "--initial-quaternion",
+    "-0.018456500235644074",
+    "0.5817728197492654",
+    "0.1343909676208401",
+    "0.8019593578367764",
+    "--initial-scale",
+    "3.053582"
+  ],
+  "eye_height_source": "Common fitted tabletop clearance; nominal standing height assumes a tabletop 0.80 m above the reference floor",
+  "table_yaw_from_initial_deg": 59.3,
+  "eye_above_table_m": 0.85,
+  "tabletop_plane": {
+    "up": [
+      0.19407720781495655,
+      -0.9631968508419719,
+      -0.18597275051699957
+    ],
+    "offset_scene_units": -1.5461613293782848,
+    "fit_inliers": 20959
+  }
+}

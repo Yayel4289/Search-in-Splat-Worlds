@@ -154,7 +154,7 @@ The training can be even more efficient with *Depth Maps* generated from the SfM
 
 $$L = (1 - \lambda) L_1 + \lambda L_{\text{D-SSIM}} + \lambda_{\text{depth}} L_{\text{depth}}$$
 
-where $\lambda_{\text{depth}} \in [0,1]$ is a hyperparameter managing $L_{\text{depth}}$, the loss linked to the depth maps. The computation process of the depth maps and $L_{\text{depth}}$ used in the training can be found in the paper [Depth Anything V2 (Yang et al., 2024)](ref-yang2024depthv2).
+where $\lambda_{\text{depth}} \in [0,1]$ is a hyperparameter managing $L_{\text{depth}}$, the loss linked to the depth maps. The computation process of the depth maps and $L_{\text{depth}}$ used in the training can be found in the paper [Depth Anything V2 (Yang et al., 2024)](#ref-yang2024depthv2).
 
 #### Training in practice 
 We first installed the repository containing the original 3DGS implementation: [gaussian-splatting](https://github.com/graphdeco-inria/gaussian-splatting), provided with the reference paper [3D gaussian splatting for real-time radiance field rendering (Kerbl et al., 2023)](#ref-kerbl20233dgaussiansplattingrealtime). An installation guide is available on the repository's page. Then, we cloned the [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2) repository, provided with the eponymous paper. A user guide is also available on the presentation page.
@@ -759,12 +759,96 @@ Overall, **visual-search algorithms behave very consistently between real photog
 #### 5.3. Limitations and scope
 
 - **Target-size and clutter confound between layouts:** Layout A (`keyboard`, 10.02% mean area) and Layout B (`mouse`, 0.93% mean area) differ in both object clutter (~6 vs. ~20 objects) and target apparent size (~11× ratio), so the sharp drop in absolute TP localization on Layout B reflects both factors jointly.
-- **Single 3DGS implementation evaluated:** all renders in this benchmark come from the original 3DGS implementation (30k iterations). Comparing the alternative 3DGS implementation from [last section](##search-scenes-and-3dgs-reconstruction) as an additional input (listed under *Going further* in the project brief) remains an open extension.
+- **Single 3DGS implementation evaluated:** all renders in this benchmark come from the original 3DGS implementation (30k iterations). Comparing the alternative 3DGS implementation from [last section](#search-scenes-and-3dgs-reconstruction) as an additional input (listed under *Going further* in the project brief) remains an open extension.
 - **Perceptual and local quality metrics:** quality correlations use whole-image `PSNR` and `SSIM`; extending this check with per-view `LPIPS` from WP1 or local bounding-box `PSNR` would further test how fine target-level rendering artefacts affect CLIPSeg.
 - **TA distractor quantification:** because LabelMe bounding boxes only annotate the target object (not every background distractor), TA distractor analysis combines quantitative spatial dispersion (entropy, hotspot share) with qualitative visual inspection of hotspot overlays.
 
 ## Behavioural study in VR
 
+### Objective
+
+We investigated how people search for a named object in a reconstructed scene and compared the relative difficulty of the scenes with the algorithmic benchmark. The participant explored each scene in VR and reported whether the target was present or absent.
+
+### Experimental setup
+
+We used an **HTC Vive Pro Eye** with SteamVR and VIVE Console for eye tracking. The [EyeNavGS Vive Pro Eye fork](https://github.com/Adrikinart/EyeNavGS_Software/tree/vive-pro-eye-tutorial) displayed the reconstructed scenes and recorded the view and gaze of each eye. [EyeNavGS paper](https://doi.org/10.1145/3746027.3758265)
+
+Layout A used a keyboard as the target and Layout B used a mouse. Each layout had target-present and target-absent variants and five predefined starting poses. During a trial, the participant could turn and look around from the assigned position. [Starting pose setup](WP3%20-%20Behavioural%20study%20in%20VR/initial_positions/README.md)
+
+### Experimental procedure
+
+1. Calibrate the headset for each participant.
+2. Show the participant the name of the target object.
+3. Ask the participant to search and say whether the target is present or absent. The assistant logs the answer and its time.
+4. Vary the target, layout, target presence and starting pose across trials.
+5. Process the recordings to extract search metrics and generate gaze replays.
+
+### Experiment interface
+
+The dashboard wraps the scene launcher, recorder and export tools in a single interface. The operator can launch a trial, see its condition and starting pose, monitor recording and session progress, and log the response. A separate export panel opens saved trials and generates replays or metrics for individual recordings or the whole session. [Dashboard README](WP3%20-%20Behavioural%20study%20in%20VR/search_experiments/README.md)
+
+https://github.com/user-attachments/assets/b97d67a9-c91e-4b2b-8f1f-11e03093df52
+
+### What is inside the CSV and how we process it
+
+The EyeNavGS CSV records the viewpoint of each eye, the sample time, the gaze origin and direction, and whether the gaze sample is valid. It also includes eye measurements such as pupil size and eye openness when available. We use the same recording for two outputs.
+
+![Illustrations of the camera view, gaze ray, sample timing and eye measurements](WP3%20-%20Behavioural%20study%20in%20VR/experiment-images/eyenavgs-csv.png)
+
+#### Gaze replay
+
+We reconstruct the recorded left and right eye views and display them side by side. An orange marker shows where the gaze projects in each view when the sample is valid and in frame. The replay shows how the participant explored the scene during the trial. [Replay README](WP3%20-%20Behavioural%20study%20in%20VR/replay/README.md)
+
+![Stereo replay frame from trial T010 with orange gaze markers near the keyboard](WP3%20-%20Behavioural%20study%20in%20VR/experiment-images/stereo-gaze-replay.jpg)
+
+#### Search metrics
+
+We score the logged answer as a hit, miss, correct rejection or false alarm using the trial condition. The recording and response log give the **reaction time (RT)** from the start of the trial to the assistant's recorded response.
+
+To estimate attention to the target, we combine its annotated boxes across calibrated camera views to define a small volume around the object. We use the eye position and gaze direction from the CSV to trace gaze rays into the scene. We group stable gaze samples into candidate fixations and count a fixation toward the target when most of its rays cross that volume.
+
+![Workflow from target annotations and gaze rays to fixation metrics](WP3%20-%20Behavioural%20study%20in%20VR/experiment-images/target-volume-workflow.jpg)
+
+| Metric                        | How it is obtained                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------------------------------- |
+| Time to first fixation (TTFF) | Time from the start of the recording to the first detected target fixation.                       |
+| Dwell                         | Sum of the durations of detected target fixations.                                                |
+| Fixations before target       | Number of candidate fixations before the first detected target fixation.                          |
+| Verification                  | Time from the first detected target fixation to the logged response, calculated as RT minus TTFF. |
+
+An intersection indicates gaze directed toward the estimated target region, including cases where the target may have been occluded. The results table summarises the values supplied by the session export. [Metrics README](WP3%20-%20Behavioural%20study%20in%20VR/metrics/README.md)
+
+### Results
+
+The replay videos are available in the [Google Drive replay folder](https://drive.google.com/drive/folders/189fPBF1JQve5Szru6t9IAyzjuKmshd1H?usp=drive_link).
+
+#### Layout A (keyboard)
+
+| Measure | Target present (TP) | Target absent (TA) |
+| --- | ---: | ---: |
+| Accuracy | 100% (5/5) | 100% (5/5) |
+| Hit / miss counts | 5 / 0 | n/a |
+| Correct rejection / false alarm counts | n/a | 5 / 0 |
+| Median correct-trial RT (s) | 5.19 | 6.87 |
+| Median estimated TTFF (s) | 2.26 | 2.42 |
+| Median estimated dwell (s) | 1.04 | 0.89 |
+| Median fixations before target | 2 | 4 |
+| Median verification (s) | 2.93 | 5.24 |
+
+#### Layout B (mouse)
+
+| Measure | Target present (TP) | Target absent (TA) |
+| --- | ---: | ---: |
+| Accuracy | 100% (5/5) | 100% (5/5) |
+| Hit / miss counts | 5 / 0 | n/a |
+| Correct rejection / false alarm counts | n/a | 5 / 0 |
+| Median correct-trial RT (s) | 6.32 | 8.00 |
+| Median estimated TTFF (s) | 2.26 | 1.19 |
+| Median estimated dwell (s) | 1.13 | 0.44 |
+| Median fixations before target | 4 | 1 |
+| Median verification (s) | 3.21 | 6.81 |
+
+The participant was able to explore both reconstructed scenes in VR and answered every trial in the results table correctly, locating every present target and correctly reporting when it was absent. The median response was slower for the mouse than for the keyboard when the target was present (6.32 s vs. 5.19 s). The pilot shows that the participant could complete the search task across the tested conditions.
 
 ## Conclusion
 

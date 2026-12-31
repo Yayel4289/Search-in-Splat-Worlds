@@ -1,0 +1,53 @@
+{
+  "layout": "layoutB",
+  "condition": "TP",
+  "status": "selected_pilot_pose",
+  "eye_scene_xyz": [
+    -1.9404115972907636,
+    -1.2226355336617045,
+    1.8369232077550248
+  ],
+  "reference_eye_height_m": 1.65,
+  "target_estimate_scene_xyz": [
+    -1.1883178131150853,
+    1.6866692235267315,
+    -0.8453792644855698
+  ],
+  "target_yaw_from_initial_deg": -163.1,
+  "target_pitch_deg": -27.9,
+  "scale_source": "heuristic: median camera height above the floor = 1.4 m (handheld capture); check it with --preview-trace",
+  "viewer_args": [
+    "--initial-position",
+    "0.6362692453376655",
+    "0.8827575929814939",
+    "0.6997178998790845",
+    "--initial-quaternion",
+    "-0.13859905742508988",
+    "-0.027739737001905546",
+    "0.0940987940413101",
+    "0.9854776634870589",
+    "--initial-scale",
+    "2.276018"
+  ],
+  "eye_height_source": "Common fitted tabletop clearance; nominal standing height assumes a tabletop 0.80 m above the reference floor",
+  "table_yaw_from_initial_deg": -145,
+  "eye_above_table_m": 0.85,
+  "tabletop_plane": {
+    "up": [
+      0.1931539221809285,
+      -0.9438714364816955,
+      -0.2679519989477677
+    ],
+    "offset_scene_units": -1.6476098986427383,
+    "fit_inliers": 18114
+  },
+  "position_revision": "local_capture_camera_variant_of_approved_distant_trial",
+  "reference_start": "layoutB-TP-distance.json",
+  "reference_image": "frame_000064.jpeg",
+  "reference_test_render": "00008.png",
+  "relative_right_from_distance_pose_m": 0.73,
+  "table_horizontal_distance_m": 1.263,
+  "selected_pose": 3,
+  "headset_observation": "geometry_checked",
+  "target_id": "mouse"
+}
