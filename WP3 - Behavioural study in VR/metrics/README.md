@@ -1,10 +1,13 @@
-# WP3 metrics from 2D annotations
+# Trial metrics
+
+The dashboard uses the [gaze processing modules](../gaze_views/README.md) to extract gaze rays and candidate fixations from saved trials. Its standard export compares those rays with the target volume derived from calibrated annotation views. It reports the trial outcome, response time and target-attention measures when available. Run it through **Metrics selected** or **Metrics all** in the [experiment dashboard](../search_experiments/README.md).
+
+## Optional surface analysis
+
 
 The analysis matches EyeNavGS gaze to native X-AnyLabeling rectangles drawn
 on WP1 renders or original photos. It writes one `metrics.json` without rendering
-replay videos or image files. See [Commands and inputs](COMMANDS.md) for
-setup, the annotation convention, and the scene configuration for Layout A.
-
+replay videos or image files.
 ## From a CSV row to an annotated pixel
 
 1. **Recover the gaze ray.** `GazePosX/Y/Z` is the ray origin `O`.
@@ -44,18 +47,19 @@ before the metrics are interpreted.
 
 ## Reading the JSON
 
+The JSON contains a `trials` array with one entry per analyzed trial.
+Each entry contains six identifiers (`trial_id`, `layout`, `condition`,
+`mode`, `pose` and `target_id`) and the four metrics below. The
+`condition` is `TP` for target present or `TA` for target absent.
+If the pose was omitted from the inputs, `pose` is `null`.
+
 | Field | Meaning |
 |---|---|
 | `ttff_ms` | From trial start to the first target fixation. It is `null` if an earlier fixation could not be classified. |
-| `observed_first_target_ms` | Onset of the first confirmed target hit. This may also be available when exact TTFF is unknown. |
 | `dwell_ms` | Sum of target fixation durations when classification coverage is complete. |
-| `observed_target_dwell_ms` | Sum of confirmed target fixation durations. With partial coverage this is a lower bound. |
 | `fixations_before_target` | Number of detected fixations before the first confirmed target fixation, when the earlier classifications are known. |
-| `classified_fixations`, `unclassified_fixations`, `annotation_coverage_fraction` | Classification coverage and its components. `unclassified_reasons` distinguishes poor gaze, missing annotations, unavailable gaze depth and insufficient or disagreeing views. |
-| `rt_ms`, `verification_ms` | Response time on correct trials and `RT - TTFF` when both inputs are available. The response and trial start use the gaze trace clock. |
-| `stationary_entropy_bits`, `transition_entropy_bits`, `revisits` | AOI sequence measures for complete, consistently labelled views when every fixation has a resolved AOI. |
+| `verification_ms` | Correct response time minus TTFF when both are available. The response and trial start use the gaze trace clock. |
 
-`trials` is the per-trial array. The file also records the scene
-configuration and analysis settings. Experimental trials additionally
-contribute to condition summaries and paired contrasts. The old
-`outputs/truck-metrics/metrics.json` is a historical box-3D result.
+Unavailable metrics are written as `null`. The dashboard's default
+volume-based export nests the same four metrics under `attention` in
+each trial's own JSON file. See the [dashboard README](../search_experiments/README.md).

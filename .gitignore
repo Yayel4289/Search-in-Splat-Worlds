@@ -1,0 +1,14 @@
+# Python environments and generated files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Local experiment data
+/src/WP3/outputs/
+/src/WP3/search_experiments/outputs/
+/src/WP3/search_experiments/local_annotations/

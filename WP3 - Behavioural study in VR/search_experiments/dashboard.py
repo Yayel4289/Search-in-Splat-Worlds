@@ -28,6 +28,7 @@ POSES = range(1, 6)
 RESPONSES = {"Found": "present", "Not found": "absent"}
 sys.path.insert(0, str(WP3))
 from replay.replay_trial import export_replay
+from metrics.reports import ATTENTION_FIELDS, TRIAL_FIELDS
 from metrics.sampled_gaze import sampled_metrics
 from metrics.target_volume import estimate_attention
 
@@ -101,6 +102,21 @@ def trial_output_dir(session, trial, kind):
     return session / trial.get("run_directory", kind)
 
 
+def trial_with_operator_note(trial, output):
+    note = output.with_name(output.name.removesuffix("_metrics.json") + "_operator_note.json")
+    if note.is_file():
+        reported_object = json.loads(note.read_text(encoding="utf-8-sig")).get("reported_object")
+        if reported_object:
+            return dict(trial, reported_object=reported_object)
+    return trial
+
+
+def write_trial_metrics(output, report):
+    export = {field: report[field] for field in TRIAL_FIELDS}
+    export["attention"] = {field: report["attention"][field] for field in ATTENTION_FIELDS}
+    output.write_text(json.dumps(export, indent=2) + "\n", encoding="utf-8")
+
+
 def run_metrics(trial, session, args):
     if trial.get("diagnostic"):
         raise ValueError("Layout B TA is diagnostic until mouse absence is confirmed.")
@@ -111,37 +127,30 @@ def run_metrics(trial, session, args):
     start, end = trace_times(trace)
     output = trial_output_dir(session, trial, "metrics") / f"{trial['id']}_metrics.json"
     output.parent.mkdir(exist_ok=True)
-    note = output.with_name(f"{trial['id']}_operator_note.json")
-    if note.is_file():
-        reported_object = json.loads(note.read_text(encoding="utf-8-sig")).get("reported_object")
-        if reported_object:
-            trial = dict(trial, reported_object=reported_object)
+    trial = trial_with_operator_note(trial, output)
     target = trial.get("target", "keyboard" if trial["layout"] == "layoutA" else None)
     if trial["response"] == "wrong_object" or (trial.get("reported_object") and trial["reported_object"] != target):
-        write_behavioral_metrics(trial, trace, start, end, output, "Reported object does not match the trial target")
-        return
+        return write_behavioral_metrics(trial, trace, start, end, output,
+                                        "Reported object does not match the trial target")
     if target is None:
-        write_behavioral_metrics(trial, trace, start, end, output, "The original run did not record a target")
-        return
+        return write_behavioral_metrics(trial, trace, start, end, output, "The original run did not record a target")
     if trial["condition"] == "TA":
-        write_behavioral_metrics(trial, trace, start, end, output, "Target absent by design")
-        return
+        return write_behavioral_metrics(trial, trace, start, end, output, "Target absent by design")
     if not args.scene_config.is_file() or not args.annotations.is_dir():
-        write_behavioral_metrics(trial, trace, start, end, output, "Local scene catalog or annotations unavailable")
-        return
+        return write_behavioral_metrics(trial, trace, start, end, output,
+                                        "Local scene catalog or annotations unavailable")
     catalog = json.loads(args.scene_config.read_text(encoding="utf-8-sig"))["scenes"]
     entry = catalog.get(scene_key)
     if not entry:
-        write_behavioral_metrics(trial, trace, start, end, output, "No annotation set for this scene")
-        return
+        return write_behavioral_metrics(trial, trace, start, end, output, "No annotation set for this scene")
     labels = set()
     for path in (args.annotations / entry.get("annotation_subdir", "")).glob("*.json"):
         annotation = json.loads(path.read_text(encoding="utf-8-sig"))
         labels.update(shape["label"] for shape in annotation.get("shapes", []))
     if trial["condition"] == "TP" and target not in labels:
         found = ", ".join(sorted(labels)) or "none"
-        write_behavioral_metrics(trial, trace, start, end, output, f"{target} AOI missing; available labels: {found}")
-        return
+        return write_behavioral_metrics(trial, trace, start, end, output,
+                                        f"{target} AOI missing; available labels: {found}")
     root = args.workspace
     if args.scene_config != DEFAULT_SCENE_CONFIG:
         root = Path(os.path.expandvars(entry.get("data_root", ".")))
@@ -149,9 +158,8 @@ def run_metrics(trial, session, args):
             root = args.scene_config.parent / root
     expected = Path(trial["model"]) / "point_cloud/iteration_30000/point_cloud.ply"
     if (root / entry["model"]).resolve() != expected.resolve():
-        write_behavioral_metrics(trial, trace, start, end, output,
-                                 f"Metrics config does not match the recorded checkpoint for {scene_key}")
-        return
+        return write_behavioral_metrics(trial, trace, start, end, output,
+                                        f"Metrics config does not match the recorded checkpoint for {scene_key}")
     spawn = trial.get("spawn", {})
     report = write_behavioral_metrics(trial, trace, start, end, output, "Target volume not yet estimated")
     try:
@@ -164,13 +172,14 @@ def run_metrics(trial, session, args):
                       aoi_reason=None if attention["status"] == "estimated" else attention["status"])
     except (OSError, ValueError, KeyError, TypeError, IndexError) as error:
         report["aoi_reason"] = str(error)
-    output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    write_trial_metrics(output, report)
     if not args.metrics_python:
-        return
+        return report
     aoi_output = output.with_name(f"{trial['id']}_aoi.json")
     command = [args.metrics_python, str(WP3 / "metrics/analyze_search.py"),
                "--scene-config", str(args.scene_config), "--annotation", str(args.annotations),
                "--scene", scene_key, "--target", target, "--gaze", str(trace),
+               "--layout", trial["layout"], "--pose", str(trial["pose"]),
                "--kind", "experiment", "--participant", trial.get("participant", session.name.rsplit("_", 3)[0]),
                "--start-ms", str(start), "--end-ms", str(end), "--response", trial["response"]]
     if trial["condition"] == "TA":
@@ -189,7 +198,21 @@ def run_metrics(trial, session, args):
         report["surface_aoi"] = {"status": "unavailable", "log": log_path.name}
     else:
         report["surface_aoi"] = {"status": "exported", "report": aoi_output.name}
-    output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    write_trial_metrics(output, report)
+    return report
+
+
+def score_trial(trial, target, duration):
+    present, response = trial["condition"] == "TP", trial.get("response")
+    outcomes = {(True, "present"): "hit", (True, "absent"): "miss",
+                (False, "present"): "false_alarm", (False, "absent"): "correct_rejection"}
+    outcome = outcomes.get((present, response), response)
+    reported = trial.get("reported_object")
+    mismatch = bool(reported and reported != target)
+    return dict(outcome=outcome,
+                response_consistency="object_mismatch" if mismatch else "no_conflicting_object_report",
+                include_in_target_success_analysis=not mismatch and target is not None,
+                rt_ms=duration if not mismatch and outcome in {"hit", "correct_rejection"} else None)
 
 
 def write_behavioral_metrics(trial, trace, start, end, output, reason):
@@ -199,24 +222,18 @@ def write_behavioral_metrics(trial, trace, start, end, output, reason):
     times = [float(r["elapsed_ms"]) for r in rows]
     intervals = [b - a for a, b in zip(times, times[1:]) if b > a]
     present, response = trial["condition"] == "TP", trial["response"]
-    outcomes = {(True, "present"): "hit", (True, "absent"): "miss",
-                (False, "present"): "false_alarm", (False, "absent"): "correct_rejection"}
-    outcome = outcomes.get((present, response), response)
     target = trial.get("target", "keyboard" if trial["layout"] == "layoutA" else None)
     reported = trial.get("reported_object")
-    mismatch = bool(reported and reported != target)
+    score = score_trial(trial, target, end-start)
     center = trial.get("spawn", {}).get("target_estimate_scene_xyz") if present and target else None
     sampled = sampled_metrics(trace, center)
     result = dict(trial_id=trial["id"], layout=trial["layout"], condition=trial["condition"],
                   mode=trial.get("mode", "unspecified"),
                   pose=trial["pose"], target_id=target, reported_object=reported,
-                  response=response, outcome=outcome, start_ms=start, end_ms=end,
+                  response=response, start_ms=start, end_ms=end,
                   outcome_basis="operator-recorded participant response",
-                  response_consistency="object_mismatch" if mismatch else "no_conflicting_object_report",
-                  include_in_target_success_analysis=not mismatch and target is not None,
                   observed_duration_ms=end-start,
                   operator_response_elapsed_ms=end-start if response in {"present", "absent", "wrong_object"} else None,
-                  rt_ms=end-start if not mismatch and outcome in {"hit", "correct_rejection"} else None,
                   left_eye_samples=len(rows), left_eye_valid_gaze_samples=valid,
                   left_eye_valid_gaze_fraction=valid / len(rows) if rows else None,
                   median_left_eye_interval_ms=statistics.median(intervals) if intervals else None,
@@ -227,8 +244,8 @@ def write_behavioral_metrics(trial, trace, start, end, output, reason):
                   if center is not None else None,
                   attention=dict(status="unavailable", ttff_ms=None, scanning_ms=None,
                                  dwell_ms=None, fixations_before_target=None, verification_ms=None),
-                  aoi_status="unavailable", aoi_reason=reason)
-    output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+                  aoi_status="unavailable", aoi_reason=reason, **score)
+    write_trial_metrics(output, result)
     return result
 
 
@@ -245,7 +262,15 @@ def export_session_performance(session, plan):
             run = attempt.get("run_id", attempt["id"])
             path = trial_output_dir(session, attempt, "metrics") / f"{run}_metrics.json"
             if path.is_file():
-                reports.append((run, json.loads(path.read_text(encoding="utf-8"))))
+                report = json.loads(path.read_text(encoding="utf-8-sig"))
+                if "outcome" not in report:
+                    trial_data = trial_with_operator_note(attempt, path)
+                    start, end = trial_data.get("start_ms"), trial_data.get("end_ms")
+                    if (start is None or end is None) and trial_data.get("trace"):
+                        start, end = trace_times(session / trial_data["trace"])
+                    duration = float(end) - float(start) if start is not None and end is not None else None
+                    report = score_trial(trial_data, report.get("target_id"), duration)
+                reports.append((run, report))
         eligible = next(((run, report) for run, report in reports
                          if report.get("include_in_target_success_analysis") is True
                          and report.get("outcome") in counts), None)

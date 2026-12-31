@@ -16,7 +16,7 @@ if not __package__:
 from gaze_views.fixations import fixation_runs
 from gaze_views.prepare_gaze_rays import prepare_rays
 from metrics.image_aoi import ImageAOI
-from metrics.reports import condition_reports
+from metrics.reports import ATTENTION_FIELDS, TRIAL_FIELDS
 
 
 def load_trace(path, eye):
@@ -203,6 +203,7 @@ def direct_trial(args, catalog):
         scene=scene_id, target_id=target_id, target_present=not args.target_absent,
         clutter=args.clutter, start_ms=args.start_ms, end_ms=args.end_ms,
         response=args.response, response_ms=args.response_ms, kind=args.kind, trace=args.gaze,
+        layout=args.layout, pose=args.pose,
     )
 
 
@@ -216,6 +217,8 @@ def main():
     parser.add_argument("--scene-config", type=Path, required=True,
                         help="JSON with the scene PLY, cameras.json and COLMAP calibrations")
     parser.add_argument("--scene", help="ID della scena nel catalogo")
+    parser.add_argument("--layout", help="Layout del singolo trial")
+    parser.add_argument("--pose", type=int, help="Numero di posa del singolo trial")
     parser.add_argument("--target", help="ID del target")
     parser.add_argument("--target-absent", action="store_true", help="Il singolo trial è target-assente")
     parser.add_argument("--start-ms", type=float, help="Inizio trial sul clock del CSV")
@@ -285,14 +288,17 @@ def main():
                 result = analyze_trial(trial, scene, *traces[path], settings)
             except (TypeError, ValueError, KeyError) as error:
                 raise ValueError(f"Trial {trial_id}: {error}") from error
-            metrics.append(result)
+            layout, _, scene_condition = scene_id.rpartition("_")
+            result.update(
+                layout=trial.get("layout") or (layout if scene_condition.lower() in ("tp", "ta") else scene_id),
+                condition="TP" if trial["target_present"] else "TA",
+                mode=trial.get("mode") or trial["kind"],
+                pose=trial.get("pose") or None,
+            )
+            metrics.append({field: result[field] for field in TRIAL_FIELDS + ATTENTION_FIELDS})
         if not metrics:
             raise ValueError("Il file deve contenere almeno un trial")
-        report = {"annotation_format": "x-anylabeling-2d", "trials": metrics,
-                  **condition_reports(metrics, settings), "scenes": {
-                      key: {**catalog[key], "annotated_views": len(scene.views)}
-                      for key, scene in scenes.items()
-                  }, "settings": settings}
+        report = {"trials": metrics}
         serialized = json.dumps(report, indent=2, allow_nan=False)
         output.parent.mkdir(parents=True, exist_ok=True)
         with output.open("x", encoding="utf-8") as file:

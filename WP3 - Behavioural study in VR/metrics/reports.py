@@ -4,6 +4,9 @@ import random
 from collections import Counter, defaultdict
 from statistics import mean, quantiles
 
+ATTENTION_FIELDS = ("ttff_ms", "dwell_ms", "fixations_before_target", "verification_ms")
+TRIAL_FIELDS = ("trial_id", "layout", "condition", "mode", "pose", "target_id")
+
 MEASURES = ("correct", "rt_ms", "ttff_ms", "dwell_ms", "fixations_before_target", "verification_ms",
             "stationary_entropy_bits", "transition_entropy_bits", "revisits")
 
