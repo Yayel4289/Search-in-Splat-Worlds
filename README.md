@@ -251,7 +251,7 @@ The diagram above shows how UniRare works. For this model, we use pre-trained mo
 
 #### 2.1. Description
 
-UniRare is a *bottom-up* saliency model used to highlight the elements of an image that are most likely to attract the eye. It takes as input individual real images taken with a phone, which make up the *Ground Truth* ($I_k$ in the diagram), or rasterized images from WP1 ($\hat{I}_k$ in the diagram). It outputs a saliency map $S_{BU}$, which is a 2D matrix.
+UniRare is a *bottom-up* saliency model used to highlight the elements of an image that are most likely to attract the eye. It takes as input individual real images taken with a phone, which make up the *Ground Truth* ($I_k$ in the diagram), or rasterized images from [Search scenes and 3DGS reconstruction](#search-scenes-and-3dgs-reconstruction) ($\hat{I}_k$ in the diagram). It outputs a saliency map $S_{BU}$, which is a 2D matrix.
 
 ***As a reminder:***
 
@@ -378,7 +378,7 @@ The diagram above shows how ScanDDM works. Unlike UniRare, this framework uses a
 
 #### 3.1. Description
 
-ScanDDM is a *top-down* visual search model that simulates how the human eye explores an image when it has a specific goal in mind. It takes as input a pair made of an image — either a real *Ground Truth* photograph ($I_k$) or a 3DGS render from WP1 ($\hat{I}_k$) — and a **text prompt** naming the target object (for example *"cup"* or *"keyboard"*). It produces two complementary outputs: a semantic prior map $V_{TD}$ and a set of simulated *scanpaths* $\{(x_t, y_t, d_t)\}$ for $N$ virtual observers.
+ScanDDM is a *top-down* visual search model that simulates how the human eye explores an image when it has a specific goal in mind. It takes as input a pair made of an image — either a real *Ground Truth* photograph ($I_k$) or a 3DGS render from [Search scenes and 3DGS reconstruction](#search-scenes-and-3dgs-reconstruction) ($\hat{I}_k$) — and a **text prompt** naming the target object (for example *"cup"* or *"keyboard"*). It produces two complementary outputs: a semantic prior map $V_{TD}$ and a set of simulated *scanpaths* $\{(x_t, y_t, d_t)\}$ for $N$ virtual observers.
 
 ***As a reminder:***
 
@@ -539,7 +539,7 @@ Original photos (GT) and 3DGS renders (R) go through a strictly symmetrical prot
 
 ###### 2. Views with target present (*Target Present*, TP)
 
-- **Definition of *Target Hit*:** each visible target is bounded by a 2D bounding box $B = [x_{\min}, x_{\max}] \times [y_{\min}, y_{\max}]$ from WP1's LabelMe annotations. A simulated fixation at coordinates $(x, y)$ counts as a ***Target Hit*** when it falls inside this box expanded by a **uniform fixed margin $m = 15$ pixels** on each side:
+- **Definition of *Target Hit*:** each visible target is bounded by a 2D bounding box $B = [x_{\min}, x_{\max}] \times [y_{\min}, y_{\max}]$ from the [Search scenes and 3DGS reconstruction](#search-scenes-and-3dgs-reconstruction) LabelMe annotations. A simulated fixation at coordinates $(x, y)$ counts as a ***Target Hit*** when it falls inside this box expanded by a **uniform fixed margin $m = 15$ pixels** on each side:
   $$x \in [x_{\min} - m,\; x_{\max} + m] \quad \text{and} \quad y \in [y_{\min} - m,\; y_{\max} + m]$$
   This uniform margin accounts for the sharp vision zone around the fixated point (foveal tolerance) as well as small annotation inaccuracies. It is intentionally fixed in pixels (rather than as a percentage of the box) so that it stays independent of object size; a sensitivity study across $m \in \{5, 10, 15, 20, 30\}$ pixels then checks that our conclusions do not depend on this threshold. Each trajectory is evaluated with a maximum budget of **$K_{\max} = 10$ fixations**.
 
@@ -760,7 +760,7 @@ Overall, **visual-search algorithms behave very consistently between real photog
 
 - **Target-size and clutter confound between layouts:** Layout A (`keyboard`, 10.02% mean area) and Layout B (`mouse`, 0.93% mean area) differ in both object clutter (~6 vs. ~20 objects) and target apparent size (~11× ratio), so the sharp drop in absolute TP localization on Layout B reflects both factors jointly.
 - **Single 3DGS implementation evaluated:** all renders in this benchmark come from the original 3DGS implementation (30k iterations). Comparing the alternative 3DGS implementation from [last section](#search-scenes-and-3dgs-reconstruction) as an additional input (listed under *Going further* in the project brief) remains an open extension.
-- **Perceptual and local quality metrics:** quality correlations use whole-image `PSNR` and `SSIM`; extending this check with per-view `LPIPS` from WP1 or local bounding-box `PSNR` would further test how fine target-level rendering artefacts affect CLIPSeg.
+- **Perceptual and local quality metrics:** quality correlations use whole-image `PSNR` and `SSIM`; extending this check with per-view `LPIPS` from [Search scenes and 3DGS reconstruction](#search-scenes-and-3dgs-reconstruction) or local bounding-box `PSNR` would further test how fine target-level rendering artefacts affect CLIPSeg.
 - **TA distractor quantification:** because LabelMe bounding boxes only annotate the target object (not every background distractor), TA distractor analysis combines quantitative spatial dispersion (entropy, hotspot share) with qualitative visual inspection of hotspot overlays.
 
 ## Behavioural study in VR
@@ -852,6 +852,37 @@ The participant was able to explore both reconstructed scenes in VR and answered
 
 ## Conclusion
 
+This project built and evaluated an end-to-end pipeline connecting real-world scene capture and 3D reconstruction ([**Search scenes and 3DGS reconstruction**](#search-scenes-and-3dgs-reconstruction)), algorithmic attention modeling ([**Algorithmic Visual Search Benchmark**](#algorithmic-visual-search-benchmark)), and human eye-tracking in VR ([**Behavioural study in VR**](#behavioural-study-in-vr)) to answer one overarching question:
+
+> *Does a 3DGS reconstruction preserve the visual information that guides search, for algorithms and for humans?*
+
+Across all three parts of the project, the answer is **yes—with clear boundary conditions**. High-fidelity 3DGS reconstructions preserve the geometric, photometric, and semantic cues required to guide both computational attention models and human observers, but the two exhibit distinct sensitivities when scene clutter increases, targets become small, or the target is absent.
+
+### Overall Synthesis
+
+| Dimension | Layout A — Low clutter (*keyboard*, 6–8 objects) | Layout B — High clutter (*mouse*, 20–25 objects) | Key takeaway |
+| :--- | :--- | :--- | :--- |
+| **Search scenes and 3DGS reconstruction** | Median `PSNR` **32.42 dB** (TP) / **32.07 dB** (TA), `SSIM` **0.953**; target accurately aligned inside GT boxes. | Median `PSNR` **30.80 dB** (TP) / **32.28 dB** (TA), `SSIM` **0.947–0.954**; target ~11× smaller (0.93% vs. 10.02% mean area). | COLMAP + depth-supervised 3DGS reliably reconstructs both clean and cluttered scenes. |
+| **Algorithmic Visual Search Benchmark — Bottom-Up (UniRare)** | Near-invariant to rendering (median `CC` **0.991–0.995** for TempSal/TranSalNet; **0.987–0.989** for UNISAL); `Max-in-box` $\le 12.5\%$. | Same near-invariance across clutter; `Max-in-box` $\le 14.3\%$ (`0%` for TempSal). Residual errors track global `PSNR`/`SSIM` ($\rho \in [+0.53, +0.69]$). | 3DGS faithfully preserves low- and mid-level visual contrasts, though bottom-up saliency alone cannot locate the target. |
+| **Algorithmic Visual Search Benchmark — Top-Down (ScanDDM)** | **TP:** `TFP@10` **76.8%** (GT) vs. **75.2%** (R); statistically indistinguishable from Noise Floor (MultiMatch $\Delta = -0.001$, $p = 0.597$).<br>**TA:** locks onto false positives (~49–51% on hotspot `#1`), centroid shift $+25.1$ px on A-TA. | **TP:** sharp drop to **25.3%** (GT) vs. **41.0%** (R) ($p = 0.025$); MultiMatch Position **0.965 $\to$ 0.925**, centroid shift $+16.1$ px.<br>**TA:** ~43–49% on hotspot `#1`, centroid shift $+8.2$ px on B-TA. | Top-down search is preserved on readable targets, but becomes locally sensitive to rendering smoothing under semantic ambiguity (tiny target or TA). |
+| **Algorithmic Visual Search Benchmark — Fusion ($S_\alpha$)** | Balanced fusion ($\alpha \in [0.25, 0.50]$) maintains top-down peak localization while raising `Cov@0.5` (**33.3% $\to$ 39.8%**). | Eliminates all severe $V_{TD}$ drops (`0/103` views with `CC < 0.75` at $\alpha = 0.50$, vs. `19/103` for pure $V_{TD}$). | Combining bottom-up stability with top-down semantics yields the most consistent attention maps across GT and renders. |
+| **Behavioural study in VR** | **100% accuracy** (5/5 TP hits, 5/5 TA correct rejections). Median RT: **5.19 s** (TP) / **6.87 s** (TA); **2** fixations before target (TP). | **100% accuracy** (5/5 TP hits, 5/5 TA correct rejections). Median RT: **6.32 s** (TP) / **8.00 s** (TA); **4** fixations before target (TP). | Humans actively explore the 3DGS worlds without confusion, showing the same difficulty gradient (B > A, TA > TP) while vastly outperforming ScanDDM under clutter. |
+
+### Key Takeaways Across the Pipeline
+
+1. **3DGS provides a faithful visual substrate for search (*Search scenes and 3DGS reconstruction*):** Using multi-view SfM poses from COLMAP and depth regularization from Depth Anything V2, the trained 3DGS models (~$10^6$ Gaussians at 30k iterations) achieved consistently high photometric fidelity (`PSNR` > 30.8 dB, `SSIM` $\ge 0.947$) and preserved exact spatial alignment of targets when ground-truth 2D annotations were projected onto rendered views.
+2. **Algorithms preserve search behaviour, with a structural split between bottom-up and top-down cues (*Algorithmic Visual Search Benchmark*):** Across 103 paired `(GT, Render)` views, *bottom-up* saliency models (**UniRare**) proved almost completely invariant to 3DGS rendering, with tiny residual deviations monotonically explained by global `PSNR` and `SSIM`. In contrast, *top-down* goal-directed search (**ScanDDM**) matched its stochastic Noise Floor whenever the target was clearly legible (Layout A TP), but exhibited localized spatial and directional shifts whenever **CLIPSeg** operated in an ambiguous regime—namely on target-absent views and on the small, cluttered mouse in Layout B (where slight background smoothing paradoxically increased `TFP@10` from 25.3% to 41.0% by attenuating nearby distractors). Crucially, global `PSNR`/`SSIM` did not predict these local semantic shifts, whereas moderate **bottom-up/top-down fusion** ($\alpha \in [0.25, 0.50]$) regularized outlier views without sacrificing target guidance.
+3. **Human observers confirm the relative difficulty gradient while overcoming algorithmic bottlenecks (*Behavioural study in VR* vs. *Algorithmic Visual Search Benchmark*):** In the EyeNavGS VR pilot, the participant achieved **100% accuracy** across all 20 trials (zero misses and zero false alarms), confirming that reconstructed 3DGS scenes retain sufficient visual and semantic fidelity for reliable human search. Relative scene difficulty aligned directly with the algorithmic benchmark: searching for the small mouse in the cluttered Layout B required longer reaction times (**6.32 s** vs. **5.19 s** in TP; **8.00 s** vs. **6.87 s** in TA) and twice as many fixations before hitting the target (**4** vs. **2** in TP). However, two key divergences stand out between humans and static 2D algorithms:
+   - **Active 3D exploration resolves small-target failures:** Whereas ScanDDM struggled severely on static views of the tiny mouse (25.3%–41.0%), stereo immersion and active head/gaze movement in VR enabled effortless 100% detection.
+   - **Exhaustive verification vs. false-positive lock-on in TA:** When the target was absent, the human participant spent longer verifying the scene (median RT **6.87 s** and **8.00 s**) to reach 100% correct rejections, whereas ScanDDM remained trapped on a handful of shape-similar distractors (43%–51% of fixations on a single hotspot).
+
+### Limitations and Future Perspectives
+
+While this integrated pipeline demonstrates the viability of 3DGS as a testbed for both algorithmic and human visual search, several methodological boundaries suggest clear directions for future work:
+
+- **Scaling the VR study and adding a real-world baseline:** The *Behavioural study in VR* serves as a single-participant pilot (5 trials per condition). Expanding to a larger participant cohort—and comparing VR splat search against an equivalent real-world or high-resolution photographic baseline—would enable formal statistical inference on human gaze metrics and direct human-to-model scanpath comparisons.
+- **Disentangling target size from scene clutter:** Because Layout A (*keyboard*, ~10% of frame) and Layout B (*mouse*, <1% of frame) vary simultaneously in object count and target scale, future scene designs should isolate these two factors independently.
+- **Bridging static 2D benchmarks and active 3D exploration:** Extending the algorithmic benchmark to evaluate alternative 3DGS implementations, target-local perceptual metrics (such as per-box `PSNR` or `LPIPS`), and multi-view/360° active search models would bring computational predictions even closer to embodied human search in VR.
 
 ## References
 
